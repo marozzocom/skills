@@ -95,6 +95,9 @@ human's words with their date), and the table row or "outside safe set"
 — a misclassification must be visible in review, not discovered after a
 bad merge. Where the human arms auto-merge personally, never disable it.
 
+Never open a draft PR, in any repo: unfinished work stays on its branch,
+and stacks are submitted with `--open`.
+
 Land through `bin/land-pr.sh` (stage the named paths → commit → push →
 `gh pr create --body-file` with any `--label` → optional `--auto-merge`,
 only when the authorization above covers it and the repo has no landing
@@ -136,8 +139,9 @@ second review tier and the bot is the third; the bot is the merger.
 
 - **Open the PR ready only when this tier is done:** gates re-run,
   findings adjudicated, UI verdict in. A ready PR with green CI can merge
-  within minutes. Work that still changes after the PR opens stays a
-  draft until it stops.
+  within minutes. Bots skip drafts, so a draft strands finished work.
+  A look or a motion the human wants to judge is shown from a local
+  build before the PR opens.
 - **The PR body is the only thing the bot knows about the run.** Write
   it for a reader who was not here: where the request is recorded (plan,
   ADR, issue), what reviewed it and with which model, each gate and UI
@@ -148,9 +152,10 @@ second review tier and the bot is the third; the bot is the merger.
   Merged → closeout. The send-back label → its comment is a review
   finding: adjudicate it like any reviewer's, run a fix round, push. The
   hold label → a blocker that is the human's, framed decision-ready.
-- **`stage`:** open the PR with the hold label (`land-pr.sh --label`), so
-  the bot never merges what the human wants to see first, and say in the
-  body what the human is to look at.
+- **`stage`:** only where the repo's own rule for the hold label allows
+  it, never to hold reversible work because the human has not seen it
+  yet. Open the PR with the hold label (`land-pr.sh --label`) and state
+  the decision in the body.
 - **Anything the merge alone does not finish** — a runbook of production
   steps after deploy, a backfill, a manual rollout — gets the hold label
   whatever the mode: the owner merges when they can run the rest.
