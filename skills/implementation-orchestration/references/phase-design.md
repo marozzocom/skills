@@ -52,7 +52,8 @@ What this protocol adds for a delegated run:
 - **Leftovers from runs that never closed.** Before creating the run's
   first worktree, run `bin/stale-worktrees.sh` in the repo. It only
   informs here and never blocks the run: a `STALE` tree (clean, its PR
-  merged at that commit, no process inside) may be removed under
+  merged at that commit, no process inside, no ignored files beyond build
+  output) may be removed under
   phase-landing.md §Closeout step 4; record what you removed or left in
   the ledger. `KEEP … in-use` is another session's live tree: leave it.
   The check sees only a process whose working directory is in the tree,

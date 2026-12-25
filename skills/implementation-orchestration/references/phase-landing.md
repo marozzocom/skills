@@ -228,7 +228,10 @@ abandoned:
    commits unreachable). Otherwise keep the
    worktree and branch, and list each in the report with its path and
    why it stays — a `local` deliverable, a staged PR's checkout,
-   unpushed work, an unnamed change. Never push, commit, or discard
+   unpushed work, an unnamed change. Git's status does not show ignored
+   files, so also keep a tree `bin/stale-worktrees.sh` reports as
+   `local-files` or `local-files-unchecked`: sessions leave handwritten tools in `node_modules/.cache`,
+   and removal deletes them. Never push, commit, or discard
    anything to make a worktree removable — in `local` mode commit only
    what the human asked for, and leave untracked files as they are. Never
    `git worktree remove --force`, `git branch -D`, or `git clean`, with
