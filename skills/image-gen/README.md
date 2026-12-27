@@ -1,29 +1,39 @@
-# image-gen — maintainer notes
+# image-gen: maintainer notes
 
-This skill provides a small command-line bridge to the OpenAI Images API. It handles text-to-image generation, one-or-many-image edits, authentication, and writing API results to predictable PNG paths.
+A small command-line bridge to the Google Gemini image models: text-to-image, edits with one or more input images, native transparent PNG, and layered SVG.
 
-## Setup and prerequisites
+## Setup
 
-Install or symlink this directory into the host agent's skills directory. Runtime requirements:
+Symlink or copy this directory into the host agent's skills directory. It needs:
 
 - [Bun](https://bun.sh/)
-- an OpenAI API key in `OPENAI_API_KEY`
-- network access to `api.openai.com`
+- a Gemini API key in `GEMINI_API_KEY` or `GOOGLE_API_KEY`
+- network access to `generativelanguage.googleapis.com`
 
-The optional Proton Pass fallback additionally requires `pass-cli`, a logged-in session, and both `GENIMAGE_PASS_VAULT` and `GENIMAGE_PASS_ITEM`. This fallback is opt-in so the tracked skill contains no machine or account configuration.
+To read the key from Proton Pass instead, install `pass-cli`, log in, and name the vault and item in one of two ways:
 
-There is no package install. Verify changes with:
+- copy `references/local.template.json` to `references/local.json` (gitignored) and fill it in, or
+- set `GENIMAGE_PASS_VAULT` and `GENIMAGE_PASS_ITEM`, which win over the file.
+
+`GENIMAGE_MODEL` changes the default model.
+
+## Checks
 
 ```bash
-bun build genimage.ts --target=bun --outfile=/dev/null
+bun test skills/image-gen     # from the repo root; no network, no key, no cost
 ```
+
+A change to the request shape also needs one real `generate`, because the tests use a fake API.
 
 ## Design rationale
 
-- A single Bun script keeps installation and invocation simple while using only built-in web APIs and Bun primitives.
-- Direct HTTP requests avoid an SDK dependency for three stable endpoints: generations, edits, and model listing.
-- Parsing and local validation happen before authentication or network work. Usage errors exit with status 2; authentication, API, download, and filesystem failures exit with status 1 and include a recovery hint.
-- Output is deliberately PNG-only. That keeps transparent output and multi-image filename expansion deterministic.
-- `GENIMAGE_MODEL` and `--model` keep model choice portable. Update the default and documented common sizes only after checking current official API documentation.
+- One Bun script with no packages keeps installation to a symlink.
+- It uses the Interactions endpoint, not `generateContent`. That is where Google documents transparent backgrounds and layered SVG, so neither needs local image processing.
+- Requests send `store: false`, so prompts and images are not kept as retrievable interactions.
+- Arguments are checked before the key is read or a request is made. Usage errors exit with status 2, everything else with status 1.
+- With `--n`, each image is its own request. Images that succeed are written even when another fails, because each one is billed.
+- WebP output is absent because the API rejects it.
 
-Keep account-specific secret-manager coordinates outside the repository, and never add examples that display a key.
+Models, prices, and limits were last checked on 2026-12-27 against the [image generation](https://ai.google.dev/gemini-api/docs/image-generation) and [pricing](https://ai.google.dev/gemini-api/docs/pricing) docs. Check them again before changing a default.
+
+Keep account-specific details in `references/local.json`, never in a tracked file.
