@@ -14,7 +14,6 @@ each skill's `README.md` for setup.
 
 | Skill | What it does |
 |---|---|
-| [`annotate`](skills/annotate/) | Inject a click-to-annotate overlay into a page open in a browser tab, so a reviewer can pin notes to elements; then collect the notes and implement them. No build step, no dependencies — one idempotent IIFE, notes in `localStorage` per origin. |
 | [`image-gen`](skills/image-gen/) | Generate or edit images via the Google Gemini API: text-to-image, image+prompt editing, native transparent PNG, and layered SVG, up to 8K. Reads `$GEMINI_API_KEY`, or optionally Proton Pass. One Bun script, no dependencies. |
 | [`gh-media`](skills/gh-media/) | Attach screenshots, screen recordings, and videos inline to GitHub PRs, issues, and comments — including private repos — via GitHub's own user-attachments CDN (headless token auth through the [`gh-image`](https://github.com/drogers0/gh-image) extension). Capture → fit to size limits → upload → embed → verify rendering. |
 | [`desktop-control`](skills/desktop-control/) | Say out loud and with a notification that an agent is taking the Mac's desktop (visible windows, focus, the real mouse or keyboard), and when it gives it back. One script: `take` speaks, notifies, keeps the display awake and records the hold; `release` ends it. Refuses on a locked screen or while another agent holds the desktop. macOS only. |
