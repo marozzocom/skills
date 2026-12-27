@@ -1,0 +1,4 @@
+{
+  "passVault": "<Proton Pass vault name>",
+  "passItem": "<title of the item holding the Gemini API key>"
+}

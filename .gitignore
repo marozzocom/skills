@@ -1,9 +1,10 @@
-# Local-by-nature skill references — created from *.template.md, never committed
+# Local-by-nature skill references — created from *.template.* files, never committed
 skills/*/references/environment.md
 skills/*/references/review-checklists.md
 skills/*/references/agent-trust-profiles.md
 skills/*/references/native-ui-passes.md
 skills/*/references/authorship.md
+skills/image-gen/references/local.json
 
 # Machine-local helper scripts an installer may overlay into a skill
 # (no trailing slash: the overlay may be a symlink, which a dir-only
