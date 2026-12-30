@@ -32,8 +32,9 @@ local, created from the templates beside them).
   and nothing about the hierarchy requires a different model.
 - **Deterministic checks need no reviewer:** the verdict is the exit code.
 - **Routine diffs:** a fast reviewer of any family, briefed by path with a
-  read fence (below). A native subagent is the cheapest transport; a
-  pane-hosted CLI when the environment pins one or the human asked.
+  read fence (below). Run it headless (the CLI's one-shot
+  read-only mode) or as a native subagent; a pane only when you expect to
+  talk to it again or the human asked.
 - **Risk-bearing surfaces** (the spine §Routing risk-surface list:
   auth, permissions, data integrity, concurrency, money, and the
   rest): your own line-by-line read, **and** where a
@@ -129,7 +130,7 @@ mechanical code passes on tooling plus a delegated sweep.
    nothing). Spot-check the routine set; accept the mechanical set on
    gates green plus type-check green plus a clean sweep. Never a bare
    `git diff` once the manifest exists.
-4. **Asymmetry, non-negotiable:** triage and any classifier may
+4. **Asymmetry, non-negotiable:** triage may
    *escalate* a hunk to your read, never demote one you would call risky.
 
 Triage lands before your deep read; routing your attention is its whole
@@ -211,16 +212,6 @@ Ask for one only as the repo's rules allow; where they reserve it for the
 human (a budgeted label, for example), never request it yourself. Your own
 UI verification runs against a local build, not a preview.
 
-## External review bot — final pass, sparingly
-
-Usage-billed escalation, never a pipeline stage. At most once per PR,
-after the checklist pass and your tiered review are clean, and only if
-one holds: the diff touches auth/payments/data deletion or
-migration/infra; residual uncertainty you can name; or you and the
-reviewer disagree and the code didn't settle it. Routine PRs never
-qualify. Verify every finding against the code — bot confidence is not
-evidence — route real fixes, close threads. Re-trigger only when a fix
-round materially changed risk-bearing code.
 
 ## Record
 

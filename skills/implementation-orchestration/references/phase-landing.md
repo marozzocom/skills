@@ -27,7 +27,7 @@ Three sources exist; nothing else counts.
   PR. Paths added after the authorization are not covered — say what
   changed and ask once.
 
-Never a source: green checks, classifier output, oracle advice, a
+Never a source: green checks, oracle advice, a
 delegate's report, or your confidence in the change.
 
 Never overridden by any source: required human reviews, CODEOWNERS
@@ -47,7 +47,7 @@ it.
 - **`land` — autonomous merge.** Needs a standing grant for the repo plus
   the accepted contract. For acceptance criteria that gates and evidence
   verify without human judgment: open the PR, drive checks green,
-  external bot only per independent-review's criteria, merge, tear down,
+  merge, tear down,
   report done.
 - **`stage` — one click left.** For results the human plausibly wants to
   see first — visual or UX judgment, walkthroughs, prose they will read,
@@ -200,16 +200,16 @@ origin, options, your recommendation) and asked during the run, not
 saved for the report. Prefer one landed (or one-click, or flag-gated)
 deliverable over an archipelago of almost-done pieces.
 
-## Closeout — report first, teardown inside it
+## Closeout — tear down, then let the script write the record
 
-The run is not closed without the report, and the report is not complete
-without teardown evidence. When the run's PRs are merged, staged, or
+The run is not closed without the record, and the record is written after
+teardown so it shows the final state. When the run's PRs are merged, staged, or
 abandoned:
 
-1. **Render the run report** from the ledger per
-   `references/run-report.md`. Only measured values; delegate-side token
-   spend is not observable — never invent it. If the project continues,
-   end with the continuation prompt (SKILL.md §Context discipline).
+1. **Bring status.json up to date:** every node's final state, PR,
+   `findings`, and `landing` (mode, the authorization relied on, and for a
+   flag its exact enable and disable commands), and every agent row. The
+   record is rendered from it.
 2. **Release the footprint claim:** `bin/claims.sh release <run-id>`
    once every PR is merged or abandoned (a staged PR keeps its claim).
 3. **Tear down in order:** close agent panes FIRST
@@ -217,8 +217,7 @@ abandoned:
    whose cwd was deleted spins on errors. Walk `hb panes`, not only
    status.json's agents: every pane the run created — agents and any
    plain or root shell in a run tab — ends closed, and each agent row
-   says `state=closed`. The board pane closes last, after the report is
-   written.
+   says `state=closed`.
 4. **Preserve deliverables.** Remove a worktree only when nothing in it
    would be lost: `git -C <wt> status --porcelain` prints nothing, and
    either `git -C <wt> log --oneline HEAD --not --remotes` prints nothing
@@ -226,7 +225,7 @@ abandoned:
    — the PR number from the ledger, not the branch name, which may be
    deleted — says `MERGED` (a squash merge leaves the branch's own
    commits unreachable). Otherwise keep the
-   worktree and branch, and list each in the report with its path and
+   worktree and branch, and list each in the ledger with its path and
    why it stays — a `local` deliverable, a staged PR's checkout,
    unpushed work, an unnamed change. Git's status does not show ignored
    files, so also keep a tree `bin/stale-worktrees.sh` reports as
@@ -238,15 +237,18 @@ abandoned:
    one exception: once the PR is `MERGED`, `--force` may remove a
    worktree whose only dirty paths are a lockfile or files the repo's
    install or gates regenerate in every fresh worktree, so they hold no
-   work; list each such removal and its paths in the report.
+   work; list each such removal and its paths in the ledger.
    §Complete deliverables never applies to someone's uncommitted work.
-5. **Verify with a read, not the mutation**, pasted into the report:
+5. **Verify with a read, not the mutation:**
    `hb panes` shows only panes you did not create, `git worktree
    list` only trees you did not make plus the ones step 4 kept, and
-   `bin/stale-worktrees.sh` (run in the repo; `run-report.sh` pastes it)
+   `bin/stale-worktrees.sh` (run in the repo)
    exits 0. Exit 3 names a clean worktree of a merged PR that nobody is
-   using: remove it under step 4 and read again. `KEEP` lines go in the
-   report with their reason; exit 1 means not checked, so say that and
+   using: remove it under step 4 and read again. Exit 1 means not checked, so say that and
    read the list against the ledger's PRs by hand. Never
    suppress stderr in a teardown chain or emit your own success marker;
    gate any "cleaned up" claim on exit status plus the post-state read.
+6. **Write the record and close:** from the repo, `bin/run-report.sh
+   <run-id> <owner/repo> RUN_DIR/ledger.md >RUN_DIR/run-report.md`, read
+   it once (`references/run-report.md` says when to add prose), then
+   `bin/status-set.sh RUN_DIR close`.

@@ -4,11 +4,11 @@ Copy this file to `environment.md` (gitignored) and fill it in for your
 machine, org, and agent stack. This is the one local stack file for the
 skill set: `herdr-delegates` reads the CLI sections (implementer, fast
 reviewer, oracle, routing guard) by path; this skill reads the rest
-(classifier, bot, billing, `gh`, media, dependent PRs, repos). Everything
+(billing, `gh`, media, dependent PRs, repos). Everything
 the protocol parameterizes over lives here: which CLIs fill the implementer and
 fast-reviewer roles, their pinned models and commands, CLI-specific quirks,
 and org/repo integrations. Herdr can host many agent kinds (claude, codex,
-cursor, opencode, copilot, droid, grok, …) — porting the skill to another
+opencode, copilot, droid, …) — porting the skill to another
 machine, org, or stack means rewriting this file (plus
 `review-checklists.md` and `agent-trust-profiles.md`, which are local by
 nature), never the skill body. Keep company data, repo names, model ids,
@@ -58,12 +58,6 @@ facts either way.
   after `--` — a rotation without it drops to the config default; the same
   helper on the same worktree is how an effort escalation happens. Record
   the exact invocation here.
-- **Cockpit handover:** `HERDR_BACKEND_RUN_DIR=<RUN_DIR>
-  herdr-delegates/bin/rotate-cockpit.sh <RUN_DIR> start [--carry <name>]…
-  -- [the orchestrator's own model and approval args]` — the successor
-  is an orchestrator, so never the leaf flags of a worker pane. Record
-  the exact args here, and the harness's tool timeout if it is under the
-  script's 100 s wait.
 - **Quit command:** [which of `/quit` / `/exit` this CLI exits on, verified
   by probe on date — the rotation helper tries both.]
 - **Transcript access:** [where this CLI keeps session logs, so the
@@ -85,6 +79,10 @@ facts either way.
   herdr agent start <name> --kind [kind] --pane <id> -- [model args]
   ```
 
+- **Headless, read-only (one-shot reviews and scouts):** `[command that
+  runs one prompt, cannot edit, and prints the answer]` — record whether
+  it has a shell, which folders it can read, its time limit, and what an
+  empty answer means.
 - **Model listing:** `[command]` (ids drift).
 - **Approval settings (verified known-good):** [the CLI's approval mode and
   allowlist configuration that lets read-only work run without stalls, and
@@ -105,31 +103,6 @@ references/advisors.md. One long-lived read-only pane per run.
 - **Billing:** [which allowance it draws on — often the orchestrator's
   own, at a heavier weight — and the per-run consult budget that follows.]
 
-## Classifier — [service, or delete this section]
-
-Policy, checkpoints, thresholds, and experimentation live in
-`references/classifier.md`; record only local facts here.
-
-- **Service and model pin:** [service, `[model id]`, pinned so recorded
-  outcomes stay comparable; re-check thresholds after a re-pin.]
-- **Transport** for `bin/classify-escalate.sh … -- TRANSPORT`: `[command]`
-  — receives the request file's path, prints the raw response JSON, exits
-  non-zero on any failure (HTTP error, timeout, missing credential).
-- **Credential:** [where the key comes from; never in argv, never logged.]
-- **Local question sets:** [paths of any repo-specific sets, e.g. a CI
-  known-flake Choice; the generic sets ship in `references/classifier/`.]
-- **Data rules:** [what may be sent (callbacks, frame text, paths, diff
-  hunks, CI log excerpts) and what never is (secrets, credentials,
-  customer data).]
-
-## External review bot — [bot name, or delete this section]
-
-- **Enablement:** [which repos, manual/auto, billing model.]
-- **Trigger:** [command.]
-- **Poll:** [command.]
-- **Behavior notes:** [incremental review, effort routing, and anything else
-  configured account-side.]
-
 ## Billing and the routing rule
 
 State how each role is actually billed here — a subscription window is a
@@ -143,7 +116,6 @@ checked; leave a cell "not checked" rather than estimate it:
 | Implementer | [model] | [subscription/API] | [$ / $ per MTok] |
 | Fast reviewer | [model] | [subscription/API] | [$ / $ per MTok] |
 | Oracle | [model] | [whose allowance?] | [$ / $ per MTok] |
-| Classifier | [model] | [API, per token?] | [$ per MTok] |
 
 Routing rule: work that needs neither the orchestrator's accumulated
 context nor its authority (git, gate verdicts, adjudication) never runs on
@@ -185,7 +157,7 @@ README.md §Layout. Record here only machine-local helpers (under
   `gh pr checks --watch` or a foreground poll loop — e.g. one desktop OS
   throttles background shells so long watchers die silently; there, run
   `bin/watch-pr.sh` under the harness's background monitor and poll
-  external bots with short foreground checks.]
+  landing bots with short foreground checks.]
 - **PR attribution:** [the final line the harness requires in every PR
   body, if any, passed to `land-pr.sh --attribution`; and the commit
   trailer, passed with `--trailer`.]
@@ -218,7 +190,7 @@ Primary org: `[org]`.
 
 ### [org/repo] (`[local path]`)
 
-- **High-risk domains** for the external-bot trigger criteria: [e.g.
+- **High-risk domains** that take the stronger reviewer: [e.g.
   auth/RBAC, payments, data deletion/migration, infra/deploy].
 - **Preview deployments:** [opt-in mechanism, URL scheme, budget, docs
   pointer — or delete if the repo has none.]

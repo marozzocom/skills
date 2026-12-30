@@ -1,27 +1,19 @@
 #!/usr/bin/env bash
-# run-cockpit.sh RUN_DIR [--board-ratio R=0.65] [--no-board]
+# run-cockpit.sh RUN_DIR
 # Run in the overseer's shell with HERDR_PANE_ID/TAB_ID/WORKSPACE_ID. Names
-# its agent/tab, names an exclusively owned workspace, opens a board below,
+# its agent/tab, names an exclusively owned workspace,
 # and registers the overseer and Herdr metadata through status-set.sh.
 # The workspace is named for the human: the run id without its leading
 # YYYY-MM-DD- (the prefix when that leaves nothing). Agents and tabs keep
 # the short prefix.
-# A live recorded board is reused. No-op reruns leave status timestamps alone.
+# No-op reruns leave status timestamps alone.
 # Exit: 0 one line per action (or unchanged), 1 setup failure, 2 usage.
 set -euo pipefail
 trap 'exit 1' ERR
-usage() { echo "usage: run-cockpit.sh RUN_DIR [--board-ratio R] [--no-board]" >&2; exit 2; }
+usage() { echo "usage: run-cockpit.sh RUN_DIR" >&2; exit 2; }
 fail() { echo "ERROR: $*" >&2; exit 1; }
-[ $# -ge 1 ] || usage
-run=$1; shift; ratio=0.65; no_board=0
-while [ $# -gt 0 ]; do
-  case $1 in
-    --no-board) no_board=1; shift ;;
-    --board-ratio) [ $# -ge 2 ] || usage; ratio=$2; shift 2 ;;
-    *) usage ;;
-  esac
-done
-jq -en --arg r "$ratio" '$r|tonumber|select(. > 0 and . < 1)' >/dev/null 2>&1 || usage
+[ $# -eq 1 ] || usage
+run=$1
 here=$(cd "$(dirname "$0")" && pwd)
 backend=$here/herdr-backend.sh
 export HERDR_BACKEND_RUN_DIR=$run
@@ -72,26 +64,14 @@ if [ "$own" = true ]; then
     echo "workspace named $space_label (was $workspace_label)"; changed=1
   fi
 else echo "workspace unchanged: shared with other runs"; fi
-board=$(jq -r '.herdr.board_pane // ""' "$status")
-if [ "$no_board" = 0 ]; then
-  live=false
-  if [ -n "$board" ]; then
-    if "$backend" geometry "$board" >/dev/null 2>&1; then live=true; fi
-  fi
-  if [ "$live" = false ]; then
-    board=$("$backend" open-board "$run" "$ratio") || exit 1
-    if [ "$flavor" = app ]; then "$setter" "$run" meta "board_pane=$board" >/dev/null; fi
-    echo "board opened in $board"; changed=1
-  else echo "board reused in $board"; fi
-fi
 if ! jq -e --arg name "$name" --arg pane "$caller_pane" --arg tab "$caller_tab" '
   any(.agents[]; .name == $name and .role == "overseer" and .transport == "direct" and .pane == $pane and .tab == $tab and .state == "open")' "$status" >/dev/null; then
   "$setter" "$run" agent "$name" role=overseer transport=direct "pane=$caller_pane" "tab=$caller_tab" state=open >/dev/null
   echo "overseer registered: $name"; changed=1
 fi
-if ! jq -e --arg ws "$caller_space" --arg tab "$caller_tab" --arg pane "$caller_pane" --arg board "$board" --arg flavor "$flavor" '
-  .herdr.workspace == $ws and .herdr.cockpit_tab == $tab and .herdr.overseer_pane == $pane and .herdr.board_pane == $board and .herdr.flavor == $flavor' "$status" >/dev/null; then
-  "$setter" "$run" meta "workspace=$caller_space" "cockpit_tab=$caller_tab" "overseer_pane=$caller_pane" "board_pane=$board" "flavor=$flavor" >/dev/null
+if ! jq -e --arg ws "$caller_space" --arg tab "$caller_tab" --arg pane "$caller_pane" --arg flavor "$flavor" '
+  .herdr.workspace == $ws and .herdr.cockpit_tab == $tab and .herdr.overseer_pane == $pane and .herdr.flavor == $flavor' "$status" >/dev/null; then
+  "$setter" "$run" meta "workspace=$caller_space" "cockpit_tab=$caller_tab" "overseer_pane=$caller_pane" "flavor=$flavor" >/dev/null
   echo "run metadata recorded"; changed=1
 fi
 if [ "$flavor" = app ] && [ "$(jq -r '.herdr.overseer_id // ""' "$status")" != "$caller_id" ]; then

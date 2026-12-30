@@ -14,10 +14,11 @@ per-agent calibration (`agent-trust-profiles.md`).
 
 What this protocol adds on top, for a delegated run:
 
-- **The fast reviewer is a pane.** Start it with model and effort pinned
-  (phase-execution.md §Fast reviewer); brief it by path with the read
-  fence (brief-template.md); park it during fix rounds; it never touches
-  git. Its verified strengths and failure modes are in
+- **The fast reviewer runs headless** (SKILL.md §Orchestration layer),
+  model and effort pinned, briefed by path with the read fence
+  (brief-template.md). A headless reviewer may have no shell: give it the
+  diff as a file. After a fix round start a new one that names the
+  earlier report; it never touches git. Its verified strengths and failure modes are in
   agent-trust-profiles.md.
 - **The implementer never reviews its own diff**, never runs the repo's
   checklists, and never receives the reviewer's brief — the implementer
@@ -27,10 +28,9 @@ What this protocol adds on top, for a delegated run:
   repo's verification matrix are ledger entries so "who verified this?"
   is always answerable.
 - **The vendor lever is a routing decision you make here:** on
-  risk-bearing surfaces, the reviewer pane preferably runs a different
-  vendor than the implementer pane, pinned per environment.md; a
+  risk-bearing surfaces, the reviewer preferably runs a different
+  vendor than the implementer, pinned per environment.md; a
   same-vendor or same-model fallback keeps a fresh context and is
   recorded as such.
-- **Report facts are checked by code, not by a classifier or a read**
-  (SKILL.md §Transcript boundary); a configured classifier's triage
-  cross-check (classifier.md) obeys the same escalate-only asymmetry.
+- **Report facts are checked by code, not by a read**
+  (delegation-briefs §Report shape).

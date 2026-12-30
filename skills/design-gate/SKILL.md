@@ -64,7 +64,7 @@ report names where.
 ## 3. Critique the frame — by someone who did not write it
 
 Hand the frame to a reviewer that has not seen your reasoning — a fresh
-subagent, a pane-hosted reviewer, or on a trivial frame your own re-read
+subagent, a headless run of another CLI, or on a trivial frame your own re-read
 against the code — with one question: *"which of these decisions is
 wrong or under-considered, and what did I not consider?"* One reviewer
 per open question where there are several. If the repo ships a
@@ -184,9 +184,8 @@ exact error. Escalate when the node carries any of:
   diagnose first; escalate for unresolved reasoning only.
 
 Never size effort by line count or repository size. The signal list is
-reasoned, not measured: the run report records which escalations paid (a
-fix round avoided) and which defaults failed (a second fix round on a
-default node), and the list is pruned from that.
+reasoned, not measured: the run record shows fix rounds beside each
+agent's pin, and the list is pruned from that.
 
 ## Output of the gate
 

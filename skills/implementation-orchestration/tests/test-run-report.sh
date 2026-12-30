@@ -41,7 +41,7 @@ for case in not-json empty number-array two-docs; do
   esac >"$GH_SCENARIO/pr-list.json"
   "$R" "$id" o/r >"$SCRATCH/out" 2>"$SCRATCH/err"; rc=$?
   assert_eq "$case-exit" 0 "$rc"
-  assert_eq "$case-one-line" 1 "$(grep -c '^- ' "$SCRATCH/out")"
+  assert_eq "$case-one-line" 1 "$(sed -n '/^## PRs/,/^## Nodes/p' "$SCRATCH/out" | grep -c '^- ')"
   assert_contains "$case-fallback" "$parse" "$(cat "$SCRATCH/out")"
   assert_eq "$case-stderr-empty" '' "$(cat "$SCRATCH/err")"
 done
@@ -77,27 +77,47 @@ for bad in 0 -5 abc 010 ''; do
   assert_eq "invalid-limit-$bad" 2 "$rc"
   assert_contains "invalid-limit-$bad-msg" 'RUN_REPORT_PR_LIMIT must be 1-1000' "$(cat "$SCRATCH/err")"
 done
-# The shared app stubs exercise teardown through the optional transport helper.
-out=$(
-  . "$TESTS_DIR/../../herdr-delegates/tests/lib.sh"
-  app_fixture
-  "$R" app-run o/r
-)
-assert_contains app-teardown $'pa1\tfixture\tidle\t/tmp/own-worktree' "$out"
-# Installed without herdr-delegates, the report remains useful and has no raw CLI fallback.
+# Installed without herdr-delegates or a status file, the record still renders.
 mkdir -p "$SCRATCH/standalone/bin"
 cp "$R" "$SCRATCH/standalone/bin/run-report.sh"
 out=$("$SCRATCH/standalone/bin/run-report.sh" standalone o/r)
-assert_contains standalone-unavailable 'herdr unavailable' "$out"
-# Approved failure-path exception does not change a successful TUI read.
+assert_contains standalone-nodes 'not recorded (no status.json beside the ledger)' "$out"
+assert_contains standalone-panes 'panes: not a Herdr run' "$out"
+# Nodes and agents come from status.json; only this run's open panes are listed.
+st="$BIN_DIR/status-set.sh"
 out=$(
   . "$TESTS_DIR/../../herdr-delegates/tests/lib.sh"
-  echo '{"result":{"panes":[{"pane_id":"w1:p7","agent":"fixture","agent_status":"done","cwd":"/tmp/worktree"}]}}' >"$HERDR_SCENARIO/panes.json"
-  "$R" success o/r
-  [ "$(grep -c '^herdr pane list$' "$MOCK_LOG")" = 1 ] || exit 1
+  app_fixture
+  d=$SCRATCH/recorded; mkdir "$d"
+  "$st" "$d" init r1 fx 'Ship it' >/dev/null
+  "$st" "$d" meta flavor=app workspace=sp1 >/dev/null
+  STATUS_NOW=2026-11-01T10:00:00Z "$st" "$d" node N1 'title=A|b' state=review pr=7 >/dev/null
+  STATUS_NOW=2026-11-01T10:10:00Z "$st" "$d" node N1 state=fix >/dev/null
+  STATUS_NOW=2026-11-01T10:20:00Z "$st" "$d" node N1 state=review 'findings=x 2, y 1' 'landing=flag; on: x' >/dev/null
+  STATUS_NOW=2026-11-01T10:30:00Z "$st" "$d" node N1 state=fix >/dev/null
+  STATUS_NOW=2026-11-01T11:30:00Z "$st" "$d" node N1 state=merged >/dev/null
+  "$st" "$d" agent fx-r role=reviewer node=N1 transport=headless pin=m-high state=closed >/dev/null
+  jq '.spaces[0].tabs[0].name="fx·N1"' "$APP_SCENARIO/ls.json" >"$d/ls" && cp "$d/ls" "$APP_SCENARIO/ls.json"
+  "$R" r1 o/r "$d/ledger.md"
+  jq '.spaces[0].tabs[0].name="other·N1"' "$APP_SCENARIO/ls.json" >"$d/ls" && cp "$d/ls" "$APP_SCENARIO/ls.json"
+  jq '.spaces[0].tabs[0].name="fx·cockpit"' "$APP_SCENARIO/ls.json" >"$d/ls" && cp "$d/ls" "$APP_SCENARIO/ls.json"
+  echo COCKPIT; "$R" r1 o/r "$d/ledger.md" | sed -n '/^## Left/,/^## Gate/p'
+  "$st" "$d" meta overseer_pane=pa1 >/dev/null
+  echo OVERSEER; "$R" r1 o/r "$d/ledger.md" | sed -n '/^## Left/,/^## Gate/p'
+  jq '.spaces[0].tabs[0].name="other·N1"' "$APP_SCENARIO/ls.json" >"$d/ls" && cp "$d/ls" "$APP_SCENARIO/ls.json"
+  "$st" "$d" meta overseer_pane=elsewhere >/dev/null
+  jq '.nodes += [{id:"OLD",title:"t",state:"fix",pr:null}]' "$d/status.json" >"$d/s" && cp "$d/s" "$d/status.json"
+  "$st" "$d" node OLD state=merged >/dev/null
+  echo SECOND; "$R" r1 o/r "$d/ledger.md"
 )
-assert_eq tui-success-one-read 0 "$?"
-assert_contains tui-success-original-row $'w1:p7\tfixture\tdone\t/tmp/worktree' "$out"
+assert_contains record-goal 'Goal: Ship it' "$out"
+assert_contains record-node '| N1 | A\|b | merged | 7 | flag; on: x | 2 | x 2, y 1 | 90 min |' "$out"
+assert_contains record-agent '| fx-r | reviewer | N1 | headless | m-high | closed |' "$out"
+assert_contains record-partial-history '| OLD | t | merged | - | - | - | - | - |' "$out"
+part=${out#*COCKPIT}; assert_contains record-cockpit-pane 'pane pa1 still open in fx·cockpit' "${part%OVERSEER*}"
+part=${out#*OVERSEER}; assert_contains record-overseer-excluded '- panes: none' "${part%SECOND*}"
+assert_contains record-own-pane 'pane pa1 still open in fx·N1' "${out%COCKPIT*}"
+assert_contains record-foreign-pane '- panes: none' "${out#*SECOND}"
 # Gate time: rendered from gates.tsv beside the ledger, never estimated.
 export PATH="$MOCK_BIN:$PATH"
 printf '[]' >"$GH_SCENARIO/pr-list.json"
@@ -127,10 +147,14 @@ printf '[{"number":9,"headRefName":"feat/done","headRefOid":"%s","isCrossReposit
 out=$(cd "$repo" && "$R" "$id" o/r 2>&1); rc=$?
 assert_eq stale-report-exit 0 "$rc"
 assert_contains stale-report-line "STALE $repo-done #9 feat/done" "$out"
-assert_contains stale-report-verdict 'exit 3: STALE worktrees remain' "$out"
-git -C "$repo" worktree remove "$repo-done"
+assert_contains stale-report-verdict 'STALE ones remain' "$out"
+echo x >"$repo-done/new"; mkdir "$SCRATCH/keep"; "$BIN_DIR/status-set.sh" "$SCRATCH/keep" init k k g >/dev/null; "$BIN_DIR/status-set.sh" "$SCRATCH/keep" node N1 pr=9 >/dev/null
+out=$(cd "$repo" && "$R" "$id" o/r "$SCRATCH/keep/ledger.md" 2>&1); assert_contains own-keep-in-full "KEEP $repo-done #9 feat/done dirty" "$out"
+"$BIN_DIR/status-set.sh" "$SCRATCH/keep" node N1 pr=99 >/dev/null
+out=$(cd "$repo" && "$R" "$id" o/r "$SCRATCH/keep/ledger.md" 2>&1); assert_contains other-keep-counted 'KEEP lines of other runs: 1' "$out"; assert_not_contains other-keep-hidden "KEEP $repo-done" "$out"
+rm "$repo-done/new"; git -C "$repo" worktree remove "$repo-done"
 out=$(cd "$repo" && "$R" "$id" o/r 2>&1)
-assert_contains stale-report-clean 'exit 0: no worktree of a merged PR remains' "$out"
+assert_contains stale-report-clean 'none left to remove' "$out"
 out=$(cd "$SCRATCH/run" && "$R" "$id" o/r 2>&1)
-assert_contains stale-report-unchecked 'exit 1: not checked' "$out"
+assert_contains stale-report-unchecked 'not checked (stale-worktrees.sh exit 1)' "$out"
 finish

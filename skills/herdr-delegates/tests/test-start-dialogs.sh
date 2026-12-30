@@ -25,6 +25,7 @@ printf 'herdr %s\n' "$*" >>"${MOCK_LOG:?}"
 edit() { jq "$@" "$S/agents.json" >"$S/agents.tmp" && mv "$S/agents.tmp" "$S/agents.json"; }
 case "$1 $2" in
   "agent list") cat "$S/agents.json" ;;
+  "pane list") echo '{"result":{"panes":[]}}' ;;
   "agent get")
     if [ -f "$S/next-after" ]; then
       n=$(($(cat "$S/next-after") - 1)); echo "$n" >"$S/next-after"

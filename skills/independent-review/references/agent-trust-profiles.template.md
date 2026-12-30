@@ -31,7 +31,7 @@ orchestrator, triaged diff read, checklist pass) per independent-review §Tiered
   factual claim about existing code the change depends on. Self-review is
   input, not clearance.
 
-## Cursor CLI — grok-4.7-high-fast (reviewer / investigator)
+## [Fast reviewer CLI] — [model] (reviewer / investigator)
 
 - **"No findings" is grounded:** verified to go beyond reading — it executes
   library internals to check semantics empirically. A clean verdict is worth
@@ -39,17 +39,9 @@ orchestrator, triaged diff read, checklist pass) per independent-review §Tiered
 - **But never for auth:** a confidently wrong "clean" on auth/RBAC/
   permissions is the expensive failure — those domains escalate to your own
   read or the stronger reviewer named in the repo's
-  `review-checklists.md` entry, regardless of Grok's verdict.
+  `review-checklists.md` entry, regardless of its verdict.
 - **Triage asymmetry:** its hunk classification may escalate to
   risk-bearing, never demote below your own judgment (independent-review §Tiered review).
 - **Over-investigates:** scope briefs tightly ("only actionable findings
   with file:line, or: no findings"); when it drifts, `send-keys esc` then
   ask for the final report.
-
-## Bugbot (Cursor, account-side)
-
-- Usage-billed escalation, not a pipeline stage — trigger conditions in
-  independent-review §External review bot; mechanics in `environment.md`.
-- **Confidence is not evidence:** verify every finding against the code
-  before routing a fix. It surfaces real issues in cross-cutting diffs but
-  also asserts plausible-sounding non-bugs with equal confidence.

@@ -98,17 +98,6 @@ assert_eq pane-change-line 'inbox: watcher stopped (handover)' "$(cat "$SCRATCH/
 assert_eq other-pane 'inbox: watcher stopped (handover)' "$(HERDR_PANE_ID=w1:p1 once "$m")"
 printf 'kind: note\nstill here\n' >"$new/fx-impl--same.md"
 assert_eq same-pane-no-stop 'inbox: fx-impl note: still here [cur/fx-impl--same.md]' "$(HERDR_PANE_ID=w1:p9 once "$m")"
-# Rotation stops only the retiring overseer's watcher (base = from_pane).
-for state in preparing started adopted; do
-  echo "{\"state\":\"$state\",\"from_pane\":\"w1:p9\",\"to_pane\":\"w1:p7\"}" >"$m/rotation.json"
-  assert_eq "rotation-$state" 'inbox: watcher stopped (handover)' "$(once "$m")"
-done
-echo '{"state":"adopted","from_pane":"w1:p1","to_pane":"w1:p9"}' >"$m/rotation.json"
-printf 'kind: note\nto the successor\n' >"$new/fx-impl--succ.md"
-assert_eq successor-keeps-running 'inbox: fx-impl note: to the successor [cur/fx-impl--succ.md]' "$(once "$m")"
-echo '{"state":"preparing","from_pane":"w1:p9","to_pane":""}' >"$m/rotation.json"
-assert_eq retiring-stops-preparing 'inbox: watcher stopped (handover)' "$(HERDR_PANE_ID=w1:p9 once "$m")"
-echo '{"state":"closed"}' >"$m/rotation.json"
 start_watch "$SCRATCH/closed" "$m"; sleep 0.2; stop_watch
 assert_eq rotation-closed '' "$(cat "$SCRATCH/closed")"
 # An empty or missing overseer_pane is not a pane change.

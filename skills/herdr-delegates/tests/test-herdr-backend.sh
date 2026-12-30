@@ -32,7 +32,6 @@ assert_eq tui-geometry '114 31' "$("$H" geometry)"
 "$H" rename-tab w1:t1 Label; "$H" rename-space w1 Space
 assert_eq tui-tab-new 'tab=w1:tnew pane=w1:pnew' "$("$H" tab-new w1 Label "$SCRATCH")"
 echo '{"prefix":"fixture","agents":[],"herdr":{}}' >"$SCRATCH/run/status.json"
-assert_eq tui-board w1:pboard "$("$H" open-board "$SCRATCH/run" 0.65)"
 # start refuses a pane that already holds an agent, so the target pane is empty here.
 echo '{"result":{"agents":[]}}' >"$HERDR_SCENARIO/agents.json"
 assert_eq tui-start w1:p2 "$("$H" start worker fixture "$SCRATCH" --pane w1:p2 --timeout 2 -- --pin 'two words')"
@@ -108,8 +107,10 @@ assert_eq app-read-bound '   ' "$("$H" read-tail fixture-impl 1)"
 assert_contains app-read-screen-only 'hc read fixture-impl --lines 0 --json' "$(cat "$MOCK_LOG")"
 "$H" keys fixture-impl ctrl-c esc
 assert_contains app-key-normalization 'hc keys fixture-impl ctrl+c esc' "$(cat "$MOCK_LOG")"
-assert_eq app-board pboard "$("$H" open-board "$SCRATCH/run" 0.7)"
-assert_contains app-board-argv 'herdr-app do pane.split --direction down --pane pa1 --argv [' "$(cat "$MOCK_LOG")"
+assert_eq app-tab-full-exit 1 "$(PANE_MAX_AGENTS=1 "$H" start extra tool "$SCRATCH" --tab tb1 --space sp1 --timeout 1 -- 2>"$SCRATCH/full.err" >/dev/null; echo $?)"
+for bad in 0 04 x; do PANE_MAX_AGENTS=$bad "$H" start extra tool "$SCRATCH" --tab tb1 --space sp1 -- >/dev/null 2>&1; assert_eq "app-cap-usage-$bad" 2 "$?"; done
+assert_contains app-tab-full-message 'already holds' "$(cat "$SCRATCH/full.err")"
+assert_not_contains app-tab-full-starts-nothing 'name extra' "$(cat "$MOCK_LOG")"
 assert_contains app-callback 'end your turn' "$("$H" callback-line fixture)"
 assert_eq app-callback-agent "$("$H" callback-line fixture)" "$("$H" callback-line fixture fixture-impl)"
 assert_eq app-tell "$("$H" prompt fixture-impl x)" "$("$H" tell fixture-impl 'Fix it.')"
@@ -159,4 +160,24 @@ echo 1 >"$HC_SCENARIO/get.exit"
 rm "$HC_SCENARIO/get.exit"
 echo '{}' >"$HC_SCENARIO/ls.response.json"
 "$H" prefixes >/dev/null 2>&1; assert_eq app-malformed-ls 1 "$?"
+# The agent limit: default 4, by --tab or --pane, both flavors, shells not counted.
+fill() { # AGENTS SHELLS -> tab tb1 with that many
+  app_fixture
+  jq --argjson a "$1" --argjson s "$2" '.spaces[0].tabs[0].terminals = ([range($a) | {terminal:"a\(.)",pane:"pa\(.)",status:"idle",app:"fixture",name:null,sub_agents:[]}] + [range($s) | {terminal:"s\(.)",pane:"ps\(.)",status:null,app:null,name:null,sub_agents:[]}])' "$APP_SCENARIO/ls.json" >"$SCRATCH/ls" && cp "$SCRATCH/ls" "$APP_SCENARIO/ls.json"
+  jq -n --argjson a "$1" --argjson s "$2" '[range($a) | {address:"a\(.)",agent:"fixture",argv:["fixture"],name:null,parent:null,state:"live",cols:114,rows:31,reported:true,status:{app:"fixture",state:"idle"},title:"",cwd:"/tmp",labels:{},turn:0}] + [range($s) | {address:"s\(.)",agent:null,argv:["zsh"],name:null,parent:null,state:"live",cols:114,rows:31,reported:false,status:null,title:"",cwd:"/tmp",labels:{},turn:0}]' >"$HC_SCENARIO/terminals.json"
+}
+# "no" only when the start got as far as launching the agent.
+refused() { : >"$MOCK_LOG"; case $("$H" start extra tool "$SCRATCH" "$@" --timeout 1 -- 2>&1 >/dev/null) in *'already holds'*) echo yes ;; *) if grep -qE '^(hc run .*--name extra|herdr agent start extra)' "$MOCK_LOG"; then echo no; else echo error; fi ;; esac; }
+fill 4 0; assert_eq cap-default-fifth yes "$(refused --tab tb1 --space sp1)"
+fill 3 2; assert_eq cap-default-fourth-with-shells no "$(refused --tab tb1 --space sp1)"
+fill 4 1; assert_eq cap-by-pane yes "$(refused --pane ps0)"
+fill 4 0; assert_eq cap-by-agent-pane yes "$(refused --pane pa0)"
+fill 3 1; assert_eq cap-by-pane-room no "$(refused --pane ps0)"
+echo 'bad json' >"$APP_SCENARIO/ls.json"
+"$H" start extra tool "$SCRATCH" --tab tb1 --space sp1 -- >/dev/null 2>"$SCRATCH/full.err"; assert_eq cap-uncountable-exit 1 "$?"
+assert_contains cap-uncountable 'cannot count' "$(cat "$SCRATCH/full.err")"
+unset HC_TERMINAL_ID; export HERDR_ENV=1
+tui_fill() { jq -n --argjson a "$1" '{result:{panes:([range($a)|{pane_id:"w1:a\(.)",tab_id:"w1:t1",workspace_id:"w1",agent:"fixture",agent_status:"idle",cwd:"/tmp"}]+[{pane_id:"w1:p2",tab_id:"w1:t1",workspace_id:"w1",agent:null}])}}' >"$HERDR_SCENARIO/panes.json"; echo '{"result":{"agents":[]}}' >"$HERDR_SCENARIO/agents.json"; }
+tui_fill 4; assert_eq cap-tui yes "$(refused --pane w1:p2)"
+tui_fill 3; assert_eq cap-tui-room no "$(refused --pane w1:p2)"
 finish

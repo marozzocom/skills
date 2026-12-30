@@ -1,16 +1,17 @@
 #!/usr/bin/env bash
 # run-report.sh <run-id> <owner/repo> [ledger-file]
 #
-# Gathers the deterministic half of the §Closeout run report and prints a
-# report skeleton to stdout. The orchestrator fills in the judgment half
-# (highlights, verdicts, what to do differently) per
-# references/run-report.md — this script never invents those.
+# Prints the whole closeout record (references/run-report.md) to stdout from
+# the run's own files; nobody fills it in by hand. A value that was never
+# recorded prints as "-", never as a guess.
 #
-# Deterministic inputs:
+# Inputs:
 #   - PRs carrying the run marker `<!-- herdr-run: <run-id> -->` (state,
 #     additions/deletions, merged time) via gh
-#   - teardown post-state reads: `herdr pane list`, `git worktree list`,
-#     and `stale-worktrees.sh` for the current repository
+#   - status.json beside the ledger: nodes (fix rounds and elapsed time from
+#     their recorded state changes), agents with transport and pin
+#   - what teardown left: panes still in this run's tabs, and the STALE
+#     lines of `stale-worktrees.sh` for the current repository
 #   - gate time from gates.tsv beside the ledger (run-gates.sh
 #     RUN_GATES_RECORD): runs, failures and seconds per gate, lock waits
 #   - the ledger file, echoed by path for the timeline source
@@ -28,6 +29,8 @@ echo "# Run report: $run_id"
 echo
 echo "Generated: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
 [ -n "$ledger" ] && echo "Ledger (timeline source): $ledger"
+status=''; [ -n "$ledger" ] && [ -f "$(dirname "$ledger")/status.json" ] && status=$(dirname "$ledger")/status.json
+[ -z "$status" ] || jq -r '"Goal: \(.goal)"' "$status"
 echo
 echo "## PRs"
 echo
@@ -58,35 +61,45 @@ else
   echo "- (gh query failed — list PRs manually from the ledger)"
 fi
 echo
-echo "## Teardown post-state (evidence, not narrative)"
+echo "## Nodes and agents"
 echo
-echo '### herdr pane list'
-echo '```'
-# The optional transport helper owns all Herdr CLI calls.
-here=$(cd "$(dirname "$0")" && pwd)
+if [ -n "$status" ]; then
+  jq -r '
+    def cell: (. // "" | tostring | gsub("\\|"; "\\|") | gsub("[\r\n]"; " ")) | if . == "" then "-" else . end;
+    def row: "| " + (map(cell) | join(" | ")) + " |";
+    def mins: if (.history | length) > 1 then ((((.history[-1].at | fromdateiso8601) - (.history[0].at | fromdateiso8601)) / 60 | floor | tostring) + " min") else null end;
+    (["node","title","state","PR","landing","fix rounds","review findings","elapsed"] | row), "|---|---|---|---|---|---|---|---|",
+    (.nodes[] | [.id, .title, .state, .pr, .landing, (if .history then ([.history[] | select(.state == "fix")] | length) else null end), .findings, mins] | row),
+    "",
+    (["agent","role","node","transport","pin","state"] | row), "|---|---|---|---|---|---|",
+    (.agents[] | [.name, .role, .node, .transport, .pin, .state] | row)' "$status"
+else echo "not recorded (no status.json beside the ledger)"; fi
+echo
+echo "## Left behind"
+echo
 backend=$here/../../herdr-delegates/bin/herdr-backend.sh
-if [ -x "$backend" ]; then
-  if [ -n "$ledger" ] && [ -f "$(dirname "$ledger")/status.json" ]; then
-    export HERDR_BACKEND_RUN_DIR=$(dirname "$ledger")
-  fi
-  "$backend" panes 2>/dev/null | jq -r '.[] | "\(.id)\t\(.agent)\t\(.status)\t\(.cwd)"' 2>/dev/null || echo "herdr unavailable"
-else echo "herdr unavailable"; fi
-echo '```'
-echo
-echo '### git worktree list'
-echo '```'
-git worktree list 2>&1 || true
-echo '```'
-echo
-echo '### stale-worktrees.sh'
-echo '```'
-[ -z "$stale" ] || printf '%s\n' "$stale"
+prefix=''; [ -z "$status" ] || prefix=$(jq -r '.prefix // ""' "$status")
+if [ -n "$prefix" ] && [ "$(jq -r '.herdr.workspace // ""' "$status")" != "" ]; then
+  export HERDR_BACKEND_RUN_DIR; HERDR_BACKEND_RUN_DIR=$(dirname "$ledger")
+  if tabs=$("$backend" tabs 2>/dev/null) && panes=$("$backend" panes 2>/dev/null); then
+    jq -nr --argjson t "$tabs" --argjson p "$panes" --arg ns "${prefix}·" --arg me "$(jq -r '.herdr.overseer_pane // ""' "$status")" '
+      ($t | map(select((.label // "") | startswith($ns)) | {key: .id, value: .label}) | from_entries) as $own |
+      [$p[] | select($own[.tab // ""] and .id != $me)] |
+      if length == 0 then "- panes: none" else .[] | "- pane \(.id) still open in \($own[.tab]) (\(.agent // "shell"))" end'
+  else echo "- panes: not checked (Herdr unavailable)"; fi
+else echo "- panes: not a Herdr run"; fi
+# STALE and UNKNOWN always; KEEP (merged PR, tree not removable) in full for
+# this run's PRs, counted for the rest of the repository.
+own_prs=' '; [ -z "$status" ] || own_prs=" $(jq -r '[.nodes[].pr | select(. != null) | "#\(.)"] | join(" ")' "$status") "
+printf '%s\n' "$stale" | awk -v own="$own_prs" '
+  /^(STALE|UNKNOWN) /{print "- " $0}
+  /^KEEP /{mine=0; for (i=3; i<=NF; i++) if ($i ~ /^#[0-9]+$/ && index(own, " " $i " ")) mine=1; if (mine) print "- " $0; else k++}
+  END{if (k) printf "- KEEP lines of other runs: %d\n", k}'
 case $stale_rc in
-  0) echo "exit 0: no worktree of a merged PR remains" ;;
-  3) echo "exit 3: STALE worktrees remain — remove them (phase-landing.md §Closeout step 4) and render again" ;;
-  *) echo "exit $stale_rc: not checked — read git worktree list against the ledger's PR list by hand" ;;
+  0) echo "- worktrees: none left to remove" ;;
+  3) echo "- worktrees: STALE ones remain — remove them (phase-landing.md §Closeout) and render again" ;;
+  *) echo "- worktrees: not checked (stale-worktrees.sh exit $stale_rc)" ;;
 esac
-echo '```'
 echo
 echo "## Gate time"
 echo
@@ -109,31 +122,3 @@ if [ -n "$gates" ] && [ -s "$gates" ]; then
 else
   echo "not measured (no gates.tsv beside the ledger — run-gates.sh was not given RUN_GATES_RECORD)"
 fi
-echo
-cat <<'EOF'
-## Timeline
-<!-- Orchestrator: render from the timestamped ledger — agent spawns,
-     rotations, gates with verdicts, fix rounds, teardown. -->
-
-## Stats
-<!-- Orchestrator: fix rounds per implementer, review escalations, wall
-     time; gate time is the section above. Report only what was measured — delegate-side token spend is not
-     observable; never invent it. -->
-
-## Per-node outcomes
-<!-- Orchestrator: one row per node, from the ledger's task-fit and gate
-     lines. Measured values only; `not measured` where not; `none known`
-     for post-landing defects. Include single-node and all-direct runs. -->
-
-| node | transport (signal) | implementer (family, effort) | reviewers (families) | fix rounds | findings by family | defects after landing | overseer wall time |
-|---|---|---|---|---|---|---|---|
-
-## Experiment
-<!-- Orchestrator: what was varied, the judging criterion from the
-     contract, the observation, keep / revise / drop — or why none. -->
-
-## Highlights and next-run changes
-<!-- Orchestrator: what worked, what cost a round-trip, what the next run
-     should do differently. Feed durable items back into the skill's
-     references. -->
-EOF

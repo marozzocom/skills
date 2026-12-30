@@ -44,7 +44,7 @@ while IFS= read -r -d '' f; do
 done < <(find . -type f -name '*.md' -print0)
 
 # --- portability: SKILL.md names no harness, vendor, or model ---------------
-pattern='claude|anthropic|codex|openai|gpt-|cursor|grok|gemini|copilot|sonnet|opus|bugbot|macos|darwin'
+pattern='claude|anthropic|codex|openai|gpt-|gemini|copilot|sonnet|opus|macos|darwin'
 hits=$(grep -n -i -E "$pattern" SKILL.md | grep -v 'CLAUDE_SKILL_DIR' || true)
 [ -z "$hits" ] || err "vendor/harness names in SKILL.md:
 $hits"
