@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # run-prefix.sh <run-slug>
 #
-# Prints the run's agent-name prefix (SKILL.md §Communication mesh): the
+# Prints the run's agent-name prefix (SKILL.md §Set up the run): the
 # slug lowercased, anything outside [a-z0-9] folded to single dashes, cut
 # to 12 characters. Herdr agent names are global across workspaces, so a
 # prefix is taken by agents named it or "<prefix>-...", tabs labelled it

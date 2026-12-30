@@ -9,7 +9,7 @@ everything repo-specific about reviewing lives here.
 Each entry answers four questions: where the checklists live, how changed
 files map to them, which domains escalate past the fast reviewer, and the
 verification matrix — check → runner → verdict owner → evidence type
-(independent-review §Verification ownership).
+(independent-review §Who reviews).
 
 ## [org/repo] (`[local path]`)
 

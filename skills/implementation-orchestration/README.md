@@ -27,17 +27,13 @@ files created from templates. Until 2026-10-25 this skill was named
 | File | Read by | When | Holds |
 |---|---|---|---|
 | [SKILL.md](SKILL.md) | orchestrator | on activation | the spine: routing, phase index, roles, guard, contract, ledger, mesh and transcript rules, helper index |
-| [references/advisors.md](references/advisors.md) | orchestrator | when an oracle is pinned | the oracle role |
-| [references/phase-design.md](references/phase-design.md) | orchestrator | before the contract | loads the [`design-gate`](../design-gate/) skill; delegated-run specifics; briefs |
-| [references/phase-execution.md](references/phase-execution.md) | orchestrator | first fan-out | loads the [`herdr-delegates`](../herdr-delegates/) skill; fast reviewer, CI watching |
-| [references/phase-review.md](references/phase-review.md) | orchestrator | first done-report | loads the [`independent-review`](../independent-review/) skill; delegated-run specifics |
+| [references/advisors.md](references/advisors.md) | orchestrator | when an oracle is pinned | the oracle role and its consult |
 | [references/phase-landing.md](references/phase-landing.md) | orchestrator | contract and landing | authorization, landing modes, merge policy, closeout |
-| [references/brief-template.md](references/brief-template.md) | orchestrator | writing a brief | Herdr delivery and callback lines, oracle consult; the brief itself is [`delegation-briefs`](../delegation-briefs/) |
 | [references/run-report.md](references/run-report.md) | orchestrator | closeout | report sections |
 | `references/environment.md` | orchestrator | as phases point to it | local stack: CLIs, model pins, commands, quirks, billing, repos |
 | `../independent-review/references/review-checklists.md` | orchestrator | review and landing | per-repo checklists, grants, safe-set tables (local to that skill) |
 | `../independent-review/references/agent-trust-profiles.md` | orchestrator | review | per-agent verified behavior (local to that skill) |
-| `bin/*.sh` | orchestrator | as SKILL.md §Helpers lists | deterministic helpers; each header comment is its contract |
+| `bin/*.sh` | orchestrator | as SKILL.md §Helpers in `bin/` lists | deterministic helpers; each header comment is its contract |
 | `tests/` | maintainers | before every change | offline fixture and mock tests, skill validation |
 
 The three unlinked references are local by nature and gitignored; their
@@ -54,7 +50,7 @@ belong only there.
   repo-specific and only visible after reading the code, and one run found a
   third option the other never generated. A skill that forced one answer
   would lock in the worse answer exactly as easily. Gate the design pass
-  (the design gate in phase-design.md) — do not script it. Determinism on
+  (design-gate) — do not script it. Determinism on
   a design task buys consistency at the price of the search.
 
 - **Do not make the transport gate (design-gate §6) a capability
@@ -69,21 +65,10 @@ belong only there.
   starts drifting back toward "is this substantial enough", that is the
   failure mode returning.
 
-- **First-run calibration of the effort default.** The 2026-09-06
-  implementer-model consultation (the new model reviewing this protocol at
-  high effort) endorsed medium as a *trial* default, not an equivalence
-  with the previous high pin, and noted the vendor's own migration advice
-  is to preserve effort. Treat the first two runs as the measurement: per
-  node, effort, fix rounds, callback causes, review burden.
-- **Transcript boundary is a rule, not a mechanism.** SKILL.md §Transcript
-  boundary forbids delegates reading the overseer's pane and session files,
-  and the overseer ingesting delegate transcripts — but Herdr lets any
-  agent `agent read` any pane, and the harness's session files are plain
-  files in the home directory. Enforcement today is the brief's read fence
-  plus the orchestrator's own discipline. If a delegate is ever observed
-  acting on something only the overseer's transcript contained, the fix is
-  mechanical (a Herdr per-pane read ACL, or session files outside the
-  delegate's readable tree), not more prose.
+- **Transcript boundary is a rule, not a mechanism.** Any agent can read any
+  pane or session file, so it rests on the brief's read limits. If a delegate
+  is ever seen acting on something only the overseer's transcript held, the
+  fix is an access control, not more prose.
 
 ## Why the transcript boundary exists
 
@@ -172,7 +157,7 @@ Two further readings worth keeping:
   review passes and a mutation test all missed — found only by diffing
   against the other implementation.
 
-- **Per-domain judges.** independent-review §Verification ownership says the
+- **Per-domain judges.** independent-review §Who reviews says the
   verdict on a judgment check stays with "you, or one named judge per
   domain". The
   per-domain-judge option is permitted but unbuilt — e.g. a
@@ -181,27 +166,13 @@ Two further readings worth keeping:
   standard, and a matrix entry before it may own verdicts. The split that
   *is* built: a UI *verifier* pane captures evidence (the model strongest
   at computer use), the orchestrator keeps the verdict.
-- **Graph/ledger/milestone machinery is design, not yet battle-tested.**
-  design-gate §4, the ledger, and
-  quiesce→teardown→compact→re-fan-out were
-  reasoned out in a 2026-08 design pass, unlike the CLI quirk material,
-  which was learned from real failures. Treat the first substantial
-  multi-layer run as validation; expect follow-up adjustments.
-- **Preview deployments are unmapped, not absent.** phase-review.md
-  §Preview deployments
-  expects a per-app opt-in mechanism in `environment.md`. Fill in each app's
-  mechanism, URL scheme, and budget the first time you use it. Until an app
-  has an entry, treat its UI evidence as local-run screenshots.
 - **Implementer-internal scouts.** Currently a flat leaf rule: delegates
   never spawn subagents. The considered-and-deferred alternative: allow
   read-only, low-effort scouts inside the implementer's own worktree,
   drawing on the implementer's allowance rather than the orchestrator's.
   Deferred for enforceability — revisit if the leaf rule measurably slows implementers.
 - **Reasoning-effort routing — built 2026-09, unmeasured.** design-gate §7
-  decides and phase-design.md pins the environment's default effort per
-  brief and
-  escalates on named signals (security, concurrency, seams, named
-  ambiguity, non-mechanical migrations, second fix round). The signal list
+  escalates on named signals. The signal list
   is reasoned, not measured: the run record shows fix rounds beside each
   agent's pin; prune the list from that.
 - **Oracle — built 2026-10, rarely used.** Drop it if consults stop
