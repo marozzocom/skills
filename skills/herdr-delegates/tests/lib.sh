@@ -169,6 +169,7 @@ try:
    for tab in space['tabs']:
     if cmd=='tab.rename' and tab['id']==opt('--id'): tab['name']=opt('--name')
  elif cmd=='tab.new':
+  if len(args)!=8: raise ValueError('split argument in '+str(args))
   space=next(v for v in ui['spaces'] if v['id']==opt('--space'))
   ident='tbnew'+str(len(space['tabs'])); root='root'+ident
   space['tabs'].append({'id':ident,'name':opt('--name'),'active':True,'settled':False,

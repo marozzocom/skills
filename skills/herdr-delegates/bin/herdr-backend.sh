@@ -16,7 +16,8 @@
 #   (4) agents. Removes the tab's idle, unnamed root shell. Exit 4: the
 #   agent stopped at a question or never reported ready; it is kept, and its
 #   screen is on stderr. On any other failure the terminal is removed.
-# prompt NAME TEXT: started=true|false|null.
+# prompt NAME TEXT: started=true|false|null. Refuses NAME *-overseer: a human
+#   may be typing there.
 # tell NAME TEXT: prompt, with the callback instruction appended.
 # callback-line: that instruction, for a brief.
 # wait NAME SECONDS: the final status, or the reason (timeout/message/
@@ -177,8 +178,11 @@ case $verb in
     start_app "$name" "$kind" "$cwd" "$pane" "$tab" "$space" "$timeout" "$@" ;;
   prompt|tell)
     [ $# -eq 2 ] || usage; text=$2
+    [[ $1 =~ ^[a-z][a-z0-9_-]*$ ]] || usage
+    case $1 in *-overseer) echo "$verb: never message an overseer: $1" >&2; exit 2 ;; esac
     [ "$verb" = prompt ] || text="$text"$'\n\n'"$callback"
-    hc send "$1" "$text" | jq -r '"started=\(if .started==true then "true" elif .started==false then "false" else "null" end)"' ;;
+    result=$(hc send "$1" "$text")
+    jq -r '"started=\(if .started==true then "true" elif .started==false then "false" else "null" end)"' <<<"$result" ;;
   callback-line) [ $# -eq 0 ] || usage; echo "$callback" ;;
   wait)
     [ $# -eq 2 ] || usage; case $2 in ''|*[!0-9]*) usage ;; esac

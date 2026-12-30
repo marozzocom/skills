@@ -47,13 +47,15 @@ Name agents `PREFIX-<role>` (`-impl`, `-ui`, `-oracle`), or
 - KIND is the executable. Always pass the model **and** the effort;
   otherwise the CLI's config decides. Record them on the agent's row:
   `status-set.sh RUN_DIR agent NAME node=… role=… transport=delegate pin=… pane=… tab=… state=open`.
-- `start` returns when the agent is ready. **Exit 4** means it stopped at a
+- Start agents only in tabs `run-tab.sh` opened: `start` removes a tab's idle
+  root shell once the agent is in, and elsewhere that shell is the human's.
+  The agent's pane is therefore not the one you started from; read it from
+  `hb panes`.
+- `start` returns when the agent is ready. **Exit 4**, from `rotate` too, means it stopped at a
   question, usually folder trust, or never reported ready. The agent is kept
   and its screen is printed. Answer with `hb keys`, following environment.md
   on which folders may be trusted, then `hb wait` for `idle` and brief it.
-  Do not start it again. Exit 1 means it failed and was removed.
-- A tab's idle root shell is removed once the agent is in, so the agent's
-  pane id is not the one you started from. Read it from `hb panes`.
+  Do not start or rotate it again. Exit 1 means it failed and was removed.
 - Allowlist recurring read-only tools. Use run-everything approval only for
   strictly read-only work. Never pick a mode that lets the CLI spawn its
   own agents.
@@ -109,8 +111,10 @@ hb tell NAME "Read $BRIEF_FILE in full and execute it exactly as written. It is 
   is you, plus at most one agent. One-shot scouts, critics and reviewers run
   headless and take no pane.
 - Run `pane-budget.sh --pane ID` before adding a second pane to a tab: it
-  prints how many readable agents fit. Prompts get lost in panes that are
-  too narrow, so if `width` or `height` is under its minimum, use a new tab.
+  prints how many readable agents fit, never less than 1. Prompts get lost in
+  panes that are too narrow, so also read `width` and `height`: under the
+  minimum, use a new tab; `unknown` means the window has not drawn the pane
+  yet, so put one agent there.
 - `hb start` refuses a fifth agent in a tab. Keep at most four tabs besides
   the cockpit, and two or three writers with separate files.
 
@@ -119,4 +123,5 @@ hb tell NAME "Read $BRIEF_FILE in full and execute it exactly as written. It is 
 Close panes first and worktrees second: an agent whose folder disappears
 spins on errors. Go through `hb panes`, not only status.json: `hb close` every
 pane the run created, plain shells included, and set each agent row to
-`state=closed`. Your own terminal goes last, because the agents end with it.
+`state=closed`. Never close your own: the agents end with
+it, and the human closes it when the run is over.

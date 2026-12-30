@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # tests/run.sh — run every tests/test-*.sh under the system bash (3.2 on
-# macOS) and report. Each test file is independent, uses mocks on PATH for
-# `gh` and `herdr`, and throwaway git repos with a local bare "origin"; no
-# test reaches a real remote, PR, or review thread.
+# macOS) and report. Each test file is independent, uses a mock `gh` on
+# PATH and throwaway git repos with a local bare "origin"; no test reaches a
+# real remote, PR, or review thread.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
 bash=${TEST_BASH:-/bin/bash}

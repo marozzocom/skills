@@ -43,5 +43,5 @@ orchestrator, triaged diff read, checklist pass) per independent-review §Order 
 - **Triage asymmetry:** its hunk classification may escalate to
   risk-bearing, never demote below your own judgment (independent-review §Order of work).
 - **Over-investigates:** scope briefs tightly ("only actionable findings
-  with file:line, or: no findings"); when it drifts, `send-keys esc` then
+  with file:line, or: no findings"); when it drifts, `hb keys NAME esc` then
   ask for the final report.
