@@ -115,12 +115,15 @@ honestly only when the brief demands the drift section; always demand it.
 ## Bug fixes are two briefs
 
 The first writes a failing test that reproduces the report and stops; you
-observe it red, commit the test yourself, and record that red SHA. The
+observe it red, commit the test yourself, and record that red SHA. Where
+the repo does not keep such tests, leave the test out of the commit and
+the PR: record its hash and the red output instead, and compare the hash
+after the fix. The
 second fixes, with every test file in its scope fence: "do NOT edit any
-test file; the failing test at revision `<sha>` is the proof and stays as
+test file; the failing test at `<revision, or path and hash>` is the proof and stays as
 written — if it seems wrong, message me with evidence instead of changing
 it." Acceptance for the second is green **plus** an empty test-file diff
-against the recorded revision; the check is on the diff, so it binds a
+against the recorded revision (or an unchanged file hash); the check is on the diff, so it binds a
 delegate of any vendor without relying on its harness's hooks. A fix that
 touched the test has shown only that the test now agrees with the code.
 The new test still gets the mutation check at review.
@@ -210,7 +213,8 @@ Then execute exactly [scope]:
 2. [step]
 
 Do NOT touch [out-of-scope areas]. [Fix step of a bug fix: Do NOT edit any
-test file; the failing test at revision [sha] is the proof and stays as
+test file; the failing test at [revision sha, or path and file hash] is
+the proof and stays as
 written — if it seems wrong, message me with evidence instead of changing
 it.] If [known ambiguity] is unclear, propose the shape to me BEFORE
 implementing.

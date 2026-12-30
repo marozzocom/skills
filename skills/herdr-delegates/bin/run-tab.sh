@@ -17,7 +17,7 @@ export HERDR_BACKEND_RUN_DIR=$run
 label=${prefix}·$group
 tabs=$("$backend" tabs) || fail "herdr tab list failed"
 jq -e 'type == "array"' <<<"$tabs" >/dev/null || fail "unreadable herdr tab list"
-if jq -e --arg label "$label" 'any(.[]; .label == $label)' <<<"$tabs" >/dev/null; then
+if jq -e --arg want "$label" 'any(.[]; .label == $want)' <<<"$tabs" >/dev/null; then
   fail "tab label already exists: $label"
 fi
 "$backend" tab-new "$workspace" "$label" "$cwd" || exit 1

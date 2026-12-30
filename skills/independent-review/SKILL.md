@@ -200,15 +200,16 @@ Every addressed comment gets a reply naming the fix commit, then gets
 resolved; addressed-but-unresolved reads as unhandled. Resolve only what
 was fixed or verified wrong (say which); leave explicitly deferred items
 open. `${CLAUDE_SKILL_DIR}/bin/resolve-thread.sh <owner/repo> <pr>
-<comment-id> "Fixed in <sha>: <one line>."`; `--no-resolve` to reply and
-leave open.
+<comment-id> $'Fixed in <sha>: <one line>.\n\n🤖 Agent: <harness> (<model>)'`;
+`--no-resolve` to reply and leave open. Sign every comment that way: it is
+posted from the human's account, and unsigned it reads as the human's own
+words. The script refuses an unsigned message.
 
 ## Preview deployments
 
-Opt in (mechanism and budget per repo in the environment reference the
-orchestration skill names) when a live URL earns its keep: UI-facing
-changes, client+backend integration, anything you would otherwise
-screenshot. Skip for docs, tooling, sweeps, CI-only changes.
+Ask for one only as the repo's rules allow; where they reserve it for the
+human (a budgeted label, for example), never request it yourself. Your own
+UI verification runs against a local build, not a preview.
 
 ## External review bot — final pass, sparingly
 

@@ -53,7 +53,7 @@ it.
   see first — visual or UX judgment, walkthroughs, prose they will read,
   changes to standing agent instructions — and the ceiling wherever no
   grant exists. Deliver to one-click state: PR open, checks green,
-  threads closed, preview deployed, evidence inline (through the media
+  threads closed, evidence inline (through the media
   integration environment.md names, never hot-linked), merge verdict
   stated. **You never merge and never arm auto-merge in `stage`** — not
   for safe-set paths, not where a standing grant would otherwise allow
@@ -64,7 +64,7 @@ it.
   flag adds runtime surface, configuration, and cleanup work, so it is a
   scope change. Never introduce one mid-run to turn a `stage` into a
   landing without asking. Mechanics per repo in environment.md; verify
-  flag-off is a no-op and flag-on works — ideally in a preview — then
+  flag-off is a no-op and flag-on works — in a local build, or a preview where the repo's rules allow one — then
   merge, tear down, and report "done, pending rollout via flag `<name>`"
   with the exact enable/disable commands.
 - **`local` — no remote side effects.** When the human scoped the task as

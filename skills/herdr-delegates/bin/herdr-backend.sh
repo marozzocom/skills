@@ -478,8 +478,8 @@ case $verb in
       esac
     else
       case $verb in
-        tabs) herdr tab list | jq -ce '[.result.tabs[]|{id:.tab_id,label,space:.workspace_id}]' ;;
-        spaces) herdr workspace list | jq -ce '[.result.workspaces[]|{id:.workspace_id,label}]' ;;
+        tabs) herdr tab list | jq -ce '[.result.tabs[]|{id:.tab_id,label:.label,space:.workspace_id}]' ;;
+        spaces) herdr workspace list | jq -ce '[.result.workspaces[]|{id:.workspace_id,label:.label}]' ;;
         panes) herdr pane list | jq -ce '[.result.panes[]|{id:.pane_id,tab:.tab_id,space:.workspace_id,terminal:.pane_id,agent,status:.agent_status,cwd}]' ;;
       esac
     fi ;;

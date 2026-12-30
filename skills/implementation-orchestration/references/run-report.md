@@ -65,7 +65,7 @@ without the teardown evidence, and the run is not closed without the report.
 - **Landing state** — per PR: landing mode (`land`/`stage`/`flag`/`local`,
   phase-landing.md §Landing modes), the authorization relied on, and
   where it ended: merged; staged pending the single merge (with the
-  preview URL and evidence links); merged behind flag `<name>` with the
+  evidence links); merged behind flag `<name>` with the
   exact enable/disable commands; or kept local (branch and path). List
   every worktree closeout kept and why (phase-landing.md §Closeout).
 - **Triage** — counts only: done now / parked (with card ids) / dropped,
