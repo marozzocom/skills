@@ -27,13 +27,11 @@ files created from templates. Until 2026-10-25 this skill was named
 | File | Read by | When | Holds |
 |---|---|---|---|
 | [SKILL.md](SKILL.md) | orchestrator | on activation | the spine: routing, phase index, roles, guard, contract, ledger, mesh and transcript rules, helper index |
-| [references/advisors.md](references/advisors.md) | orchestrator | when an oracle or classifier is pinned | the two advisor roles and the escalate-only rule |
+| [references/advisors.md](references/advisors.md) | orchestrator | when an oracle is pinned | the oracle role |
 | [references/phase-design.md](references/phase-design.md) | orchestrator | before the contract | loads the [`design-gate`](../design-gate/) skill; delegated-run specifics; briefs |
 | [references/phase-execution.md](references/phase-execution.md) | orchestrator | first fan-out | loads the [`herdr-delegates`](../herdr-delegates/) skill; fast reviewer, CI watching |
 | [references/phase-review.md](references/phase-review.md) | orchestrator | first done-report | loads the [`independent-review`](../independent-review/) skill; delegated-run specifics |
 | [references/phase-landing.md](references/phase-landing.md) | orchestrator | contract and landing | authorization, landing modes, merge policy, closeout |
-| [references/classifier.md](references/classifier.md) | orchestrator | when a classifier is pinned | the one classifier policy: checkpoints, helper, recording, experiments |
-| [references/classifier/](references/classifier/) | `bin/classify-escalate.sh` | each checkpoint call | versioned question sets |
 | [references/brief-template.md](references/brief-template.md) | orchestrator | writing a brief | Herdr delivery and callback lines, oracle consult; the brief itself is [`delegation-briefs`](../delegation-briefs/) |
 | [references/run-report.md](references/run-report.md) | orchestrator | closeout | report sections |
 | `references/environment.md` | orchestrator | as phases point to it | local stack: CLIs, model pins, commands, quirks, billing, repos |
@@ -49,7 +47,7 @@ belong only there. The review helpers (`run-gates`, `review-inventory`,
 migration step 2 of the [decomposition proposal](docs/decomposition-proposal.md);
 task fit, task shape, the contract, and effort moved to `design-gate`
 with step 3; brief authoring to `delegation-briefs` and the pane
-mechanics with `run-prefix`, `rotate-implementer`, `rotate-cockpit`, `agent-status` to
+mechanics with `run-prefix`, `rotate-implementer`, `agent-status` to
 `herdr-delegates` with step 4.
 
 ## Anti-goals
@@ -217,25 +215,14 @@ Two further readings worth keeping:
   brief and
   escalates on named signals (security, concurrency, seams, named
   ambiguity, non-mechanical migrations, second fix round). The signal list
-  is reasoned, not measured: record in the run report which escalations
-  paid (a fix round avoided) and which defaults failed (a second fix round
-  on a default-pinned node), and prune the list from that.
-- **Advisors — built 2026-10, unmeasured.** references/advisors.md adds an
-  optional oracle (a model stronger at reading intent, consulted at
-  decision points) and a classifier (a typed-judgment service that may
-  escalate, never relax). The classifier runs through a fail-closed
-  helper with versioned question sets, records a baseline and an
-  independent outcome per call, samples its no-signals, and runs one
-  bounded experiment per substantive run (references/classifier.md). Its
-  helper is tested offline only: no live accuracy has been measured, and
-  every shipped threshold is uncalibrated. Record in the run report which
-  oracle consults changed a decision; drop either role if it stops
-  paying.
+  is reasoned, not measured: the run record shows fix rounds beside each
+  agent's pin; prune the list from that.
+- **Oracle — built 2026-10, rarely used.** Drop it if consults stop
+  changing decisions. The classifier built beside it was removed on
+  2026-12-30: no recorded run had used it.
 - **Ledger format.** Entries are free-form; run state is structured in
-  `status.json` (`bin/status-set.sh`, 2026-11-01), rendered into the
-  ledger's status matrix and onto the board pane. `run-report.sh` does
-  not read it yet — the per-node table is still filled from ledger
-  lines; wire it in if that table keeps drifting.
+  `status.json` (`bin/status-set.sh`), rendered into the ledger's status
+  matrix and, at closeout, into the run record (`run-report.sh`).
 - **Trust-profile decay.** Profiles record verified behavior per CLI/model
   pin; a model swap invalidates them. No mechanism marks entries stale —
   convention is to re-verify after any pin change in environment.md.

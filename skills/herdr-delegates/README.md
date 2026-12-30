@@ -31,7 +31,6 @@ was learned from real failures, which is why this skill keeps it verbatim.
 | `bin/herdr-backend.sh` | the only script that calls Herdr's CLIs; one verb set for both flavors |
 | `bin/run-prefix.sh` | collision-free agent-name prefix against live agents |
 | `bin/rotate-implementer.sh` | quit → cd → restart an agent on a new worktree with its pin (app: a new terminal, same name) |
-| `bin/rotate-cockpit.sh` | hand the overseer role to a fresh session: successor in its own tab, takes the name, closes the old cockpit (TUI) |
 | `bin/agent-status.sh` | one-line liveness probe with a bounded pane read |
 | `bin/inbox-watch.sh` | the run inbox's only reader: delivers messages and stall lines, writes the `inbox/.watch` heartbeat |
 | `bin/inbox-send.sh` | writes an inbox message from a shell, to this run's `RUN_DIR` or (with `--from-run`) another run's |

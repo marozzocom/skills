@@ -24,24 +24,6 @@ rotation() {
   hc run --bg --name worker --cwd "$SCRATCH" -- tool >/dev/null
   assert_eq stub-name-freed 0 "$?"
 }
-board_argv() {
-  app_fixture
-  run=$SCRATCH/board\ run; mkdir "$run"
-  out=$("$H" open-board "$run" 0.65)
-  assert_eq board-created pboard "$out"
-  expected=$(jq -cn --arg s "$BIN_DIR/run-board.sh" --arg r "$run" '[$s,$r]')
-  assert_eq board-exact-argv "$expected" "$(jq -c . "$APP_SCENARIO/pane-split-argv.json")"
-}
-board_gate() {
-  app_fixture
-  run=$SCRATCH/board-gate; mkdir "$run"
-  echo '{"run_id":"fixture","prefix":"fixture","goal":"Gate","herdr":{"flavor":"tui"},"agents":[],"waiting_on_human":[],"nodes":[],"milestones":[]}' >"$run/status.json"
-  out=$("$BIN_DIR/run-board.sh" "$run" --once 2>"$SCRATCH/err")
-  assert_eq board-startup-mismatch 1 "$?"
-  assert_eq board-mismatch-no-frame '' "$out"
-  assert_contains board-mismatch-reason 'Herdr flavor mismatch' "$(cat "$SCRATCH/err")"
-  assert_eq board-mismatch-no-cli '' "$(cat "$MOCK_LOG")"
-}
 close_pane() {
   app_fixture
   "$H" close pa1 2>"$SCRATCH/err"
@@ -149,18 +131,6 @@ tui_messages() {
   out=$("$BIN_DIR/run-tab.sh" "$run" N1 "$SCRATCH" 2>&1)
   assert_eq tui-tab-create-original 'ERROR: tab create failed' "$out"
   rm "$HERDR_SCENARIO/tab-create.exit"
-  echo 1 >"$HERDR_SCENARIO/pane-split.exit"
-  out=$("$BIN_DIR/run-cockpit.sh" "$run" 2>&1)
-  assert_eq tui-board-split-original 'ERROR: board split failed' "$out"
-  rm "$HERDR_SCENARIO/pane-split.exit"
-  echo '{}' >"$HERDR_SCENARIO/split.json"
-  echo '{"result":{"layout":{"panes":[]}}}' >"$HERDR_SCENARIO/layout.json"
-  out=$("$BIN_DIR/run-cockpit.sh" "$run" 2>&1)
-  assert_eq tui-board-id-original 'ERROR: split did not return pane_id' "$out"
-  echo '{"result":{"pane":{"pane_id":"w1:pboard"}}}' >"$HERDR_SCENARIO/split.json"
-  echo 1 >"$HERDR_SCENARIO/pane-run.exit"
-  out=$("$BIN_DIR/run-cockpit.sh" "$run" 2>&1)
-  assert_eq tui-board-run-original 'ERROR: board command failed' "$out"
 }
 warning_once() {
   app_fixture
@@ -173,7 +143,7 @@ warning_once() {
   "$H" rotate worker w1:p1 "$SCRATCH" tool -- >/dev/null 2>"$SCRATCH/err"
   assert_eq tui-one-no-pin-warning 1 "$(grep -c '^warning: no native agent args' "$SCRATCH/err")"
 }
-for group in rotation board_argv board_gate close_pane parking exit_codes cleanup listing_races wait_reasons tui_messages warning_once; do
+for group in rotation close_pane parking exit_codes cleanup listing_races wait_reasons tui_messages warning_once; do
   if [ -z "${N2_FIX_CASE:-}" ] || [ "$N2_FIX_CASE" = "$group" ]; then "$group"; fi
 done
 finish

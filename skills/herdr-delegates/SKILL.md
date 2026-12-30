@@ -3,7 +3,7 @@ name: herdr-delegates
 description: >-
   Inside an orchestrated run whose node uses the delegate transport: start,
   brief, wait on, rotate, lay out, and tear down CLI agents in Herdr panes
-  (TUI `HERDR_ENV=1` or desktop `HC_TERMINAL_ID`), and run the board pane.
+  (TUI `HERDR_ENV=1` or desktop `HC_TERMINAL_ID`).
   Needs the herdr skill. For ad hoc pane control use herdr.
 ---
 
@@ -41,7 +41,7 @@ to act, so the same words work in both flavors:
 |---|---|---|---|
 | start pinned, ready or fail | `start NAME KIND CWD --pane P` or `--tab T [--space S]`, `-- ARGS` | `herdr agent start` | `hc run --bg --name`, labeled into the tab; KIND is the executable |
 | message a delegate: brief pointer, fix round, follow-up | `tell NAME TEXT` → `started=true\|false\|null` | `herdr agent prompt` + inbox reply wording, sent stamp | `hc send` + pull wording |
-| raw prompt, no reply instruction or stamp (overseer handover only) | `prompt NAME TEXT` → as `tell` | `herdr agent prompt` | `hc send` |
+| raw prompt, no reply instruction or stamp | `prompt NAME TEXT` → as `tell` | `herdr agent prompt` | `hc send` |
 | wait on a turn | `wait NAME SECONDS` | `herdr agent wait` | `hc wait` |
 | bounded read | `read-tail NAME N` | `herdr agent read --lines` | `hc read`, tailed locally |
 | keys (esc, a dialog choice) | `keys NAME KEY…` | `herdr agent send-keys` | `hc keys` |
@@ -58,12 +58,12 @@ In the desktop app:
   when the turn ends. A CLI that can push may still message you; it is
   agent traffic, as in the TUI.
 - **You are an address.** A core terminal cannot be renamed; the cockpit
-  labels yours and records it as `overseer_id`, which the board matches.
+  labels yours and records it as `overseer_id`.
 - **Agents are your children.** They end with your terminal, so the
   cockpit closes last; the core delivers their blocked and exit notices to
   you as input — agent traffic, not the human.
 - **Status needs a reporting CLI.** One that reports no status cannot be
-  waited on or seen by the board; environment.md marks it app-unsupported.
+  waited on; environment.md marks it app-unsupported.
 - **Geometry may be unknown** until the window draws; `pane-budget.sh`
   then answers one agent per tab.
 - **A tab's idle root shell is consumed.** When `start` lands an agent
@@ -92,21 +92,19 @@ one workspace.
   space in the app). Open
   the cockpit once, right after `init`:
   `${CLAUDE_SKILL_DIR}/bin/run-cockpit.sh RUN_DIR`. It names you
-  `$PREFIX-overseer`, registers you as the run's first agent row (so the
-  board can see you blocked), names your tab `$PREFIX·cockpit`; renames the
+  `$PREFIX-overseer`, registers you as the run's first agent row, names your tab `$PREFIX·cockpit`; renames the
   workspace to the run id's slug (the run id without its date, uncut:
-  `gate-timing-lock`) only when it holds nothing but this run; opens
-  the board pane; and records the workspace, cockpit tab, and pane ids in
+  `gate-timing-lock`) only when it holds nothing but this run; and records the workspace, cockpit tab, and pane ids in
   status.json. Re-running it changes nothing.
 - Agents are `$PREFIX-<role>` (`-impl`, `-impl-2`, `-review`, `-oracle`,
   `-ui`; per node `-n1-impl`, `-n1-review`). Tabs are `$PREFIX·<group>`
-  (`·cockpit`, `·recon`, `·N1`) and are created only through
+  (`·cockpit`, `·N1`) and are created only through
   `${CLAUDE_SKILL_DIR}/bin/run-tab.sh RUN_DIR <group> <cwd>`, which pins
   the recorded workspace and refuses a label that already exists anywhere
   on the server. A tab created without an explicit workspace lands in the
   focused one — another run's, as often as not.
-- The board flags any run agent whose pane sits outside the run's
-  workspace; move it (TUI) or close and restart it there.
+- An agent whose pane sits outside the run's workspace is a mistake: move
+  it (TUI) or close and restart it there.
 
 ## Starting an agent — pin model and effort explicitly
 
@@ -156,9 +154,7 @@ a run dir a `kind: blocker` file in `RUN_DIR/inbox/new/`. The agent stays
 in its pane, named: read the dialog (`hb read-tail`), decide, `hb keys`
 it, then prompt — never start again in that pane. A passive update
 notice on a ready agent only warns. `rotate` passes exit 4 through and
-retries a start only after a plain failure; `rotate-cockpit.sh` waits for
-a dialog-held successor until its `--wait` budget ends, then withdraws
-(at once when the agent leaves its pane).
+retries a start only after a plain failure.
 
 Approval settings are CLI-specific (environment.md). Invariants:
 pre-allowlist recurring read-only tools; a blanket run-everything mode
@@ -226,11 +222,10 @@ busy or renamed is lost. Instead:
   named file when the line is cut short. `unverified` means the sender
   is not an open agent row: check before acting on it.
 - **Keep it armed while any delegate is open.** Re-arm it whenever it
-  exits or expires, after a compaction, and when you take over a cockpit.
+  exits or expires, after a compaction, and when you resume a run.
   Nothing is lost while it is down: a restarted watcher delivers the
-  backlog in `new/` first. A retiring overseer's watcher stops itself at
-  the handover (it exits as soon as the offer is prepared); the
-  successor's keeps running. If the handover is withdrawn, re-arm yours.
+  backlog in `new/` first. It stops itself when another pane becomes the
+  run's overseer.
 - **Stall lines are advisory.** `stall: <name> <status> <N>m` flags an
   agent you have `tell`-ed: idle, done or unknown past `--stall-min`
   (default 10) without answering since your last `tell`; blocked for 2
@@ -335,23 +330,20 @@ with no error, agent stuck `idle`, pane reads a few characters per line
   the pane's size (`hb geometry`) and prints how many agent
   panes it holds at ≥100 columns × ≥30 rows each (`PANE_MIN_COLS`,
   `PANE_MIN_ROWS`; environment.md may record a CLI that needs more),
-  capped at 4. It never reports below 1, so also read its `width=` and
+  capped at 4. `hb start` refuses a fifth agent in a tab
+  (`PANE_MAX_AGENTS`). The budget never reports below 1, so also read its `width=` and
   `height=`: a pane under the minimum in either is too small for an
   agent at all — use a new tab instead. Run it on the cockpit before the first split and on each
   new tab before its second pane.
-- **Cockpit tab:** you, with the board strip along the bottom
-  (`--reserve-rows` for it). One agent pane joins only when the budget
-  left is ≥2 — the one that matters most now, usually the active
-  reviewer.
-- **One tab per node,** labelled `<prefix>·<node>`: its implementer, then
-  its reviewer and UI verifier, so a node's story reads in one place.
+- **Cockpit tab:** you, and at most one agent pane, when the budget is
+  ≥2 — the one that matters most now.
+- **One tab per node,** labelled `<prefix>·<node>`: its implementer and its
+  UI verifier, so a node's story reads in one place.
   Parallel nodes share a tab only while the budget allows. Open it with
   `bin/run-tab.sh RUN_DIR <node> <worktree>` (§Names), which prints
   `tab=<id> pane=<root pane id>` for the agent start.
-- **Read-only scouts and critics share one `<prefix>·recon` tab,** side
-  by side for comparison; each pane closes when its report lands (herdr
-  closes a tab with its last pane). More scouts than the budget run in
-  waves, not in a second recon tab.
+- **One-shot scouts, critics and reviewers take no pane:** they run
+  headless (implementation-orchestration §Orchestration layer).
 - **At most four live tabs besides the cockpit.** Needing more means too
   many concurrent writers — two or three in practice, since reviews
   serialize through you; stagger starts or shrink the pool instead.
@@ -359,79 +351,13 @@ with no error, agent stuck `idle`, pane reads a few characters per line
   conflict). Fan out early (scouts) and late (reviewers) by preference —
   read-only and conflict-free.
 
-## The board pane — the human's view of the run
-
-`bin/run-board.sh RUN_DIR` redraws every 15 s from status.json, the
-ledger, and the live agent, tab, and workspace lists (`hb agents`, `tabs`,
-`spaces`): a **WAITING ON YOU** banner (every
-`status-set.sh human add` item, and any run agent — you included —
-showing `blocked`); the milestone and node checklist with PR and CI; each
-open agent with its reported status, time in state, tab, and live title; a
-STALE line when the ledger has been silent while agents work; and the
-last ledger entries. It never reads a pane or calls the network, so it
-costs no tokens and stays outside the transcript boundary. It shows only
-what you wrote: an unrecorded transition is invisible on it.
-
-`run-cockpit.sh` opens it below you (§Names). In the TUI, `--board-ratio`
-(default 0.65) is the share your pane keeps: on a 71-row tab that leaves
-the board ~25 rows. The app cannot size a split: the ratio is ignored and
-the new board pane takes focus. On a short strip the board drops the
-oldest ledger lines first. The board is not an agent and has no status row; its pane id is
-in status.json. `run-board.sh RUN_DIR --once --width N` prints one frame
-for a check from your own shell.
-
-## Handing over the cockpit — `rotate-cockpit.sh`
-
-The orchestration skill says when (its §Context discipline). The
-mechanics are one script, TUI only, with no step for the human:
-
-- **You, the overseer:** `${CLAUDE_SKILL_DIR}/bin/rotate-cockpit.sh
-  RUN_DIR start [--carry NAME]… -- <your own model pin>`, in the
-  foreground, from your own shell (pin args in environment.md). It
-  refuses unless `RUN_DIR/continuation.md` is fresh and every other open
-  agent row is named with `--carry` and running — so close finished
-  agents first, pane then row. It opens the tab `$PREFIX·cockpit-next`,
-  starts `$PREFIX-overseer-next` there in your pane's directory, prompts
-  it, and waits up to 100 s (`--wait`).
-- **The successor** runs `… adopt` from that prompt. The old agent
-  becomes `$PREFIX-overseer-retired` and the successor `$PREFIX-overseer`
-  within milliseconds. Inbox callbacks do not depend on the name: they land
-in `RUN_DIR/inbox/new/` whoever is overseer. Then the
-  old board and the old cockpit pane are closed, and `run-cockpit.sh`
-  gives the successor the cockpit tab label, a new board, the overseer
-  row, and the run metadata.
-- **Exit 0 means retired:** end the turn and act on nothing that arrives
-  afterwards; the pane closes within a minute. **Any other exit means
-  the offer was withdrawn** and the successor closed: you are still the
-  overseer; re-arm your inbox watcher, which stopped when the offer was
-  prepared. The offer expires with the wait, so a late successor cannot
-  take the run. Exit 5 is the one undecided answer — the successor was in
-  the middle of taking the name when `start` had to stop: do not act as
-  overseer until `… status` reads `closed` (retired) or you have run
-  `… abort`. If the call was cut off, `… status` prints the state and
-  `… abort` withdraws an offer nobody adopted. A successor held by a
-  startup dialog (`hb start` exit 4, §Starting an agent) is not started
-  again: `start` prints the diagnostic and waits; clear the dialog in the
-  `$PREFIX·cockpit-next` tab within the wait, or it withdraws with exit 1,
-  naming the startup dialog.
-- **After adopting:** the script lists each carried agent with its live
-  status. Watchers do not cross: arm the inbox watcher first (§The run inbox);
-  it delivers whatever arrived during the handover from `inbox/new/`.
-  Then start a background `hb wait` per working agent, and the CI
-  watchers the continuation lists. An interrupted `adopt` is run again.
-- **Desktop app:** not automated (exit 3). Agents there are children of
-  the cockpit's terminal, a successor included, so close every agent,
-  have the human start the new session, and close the old one last.
-
 ## Teardown — panes first, worktrees second
 
 Close agent panes FIRST, worktrees SECOND: an agent whose cwd was
 deleted spins on errors. Walk `hb panes`, not only status.json's agents:
 every pane the run created — agents, and any plain or root shell left in
 a run tab — gets `hb close <pane id>`, and each agent row is set to
-`state=closed`. The board pane closes last, after the run report. The closeout report's
-teardown evidence is `hb panes` and `git worktree list` pasted after the
-fact (run-report). In the app, close the cockpit last: agents end with it.
+`state=closed`. In the app, close the cockpit last: agents end with it.
 
 ## Helpers — `bin/`
 
@@ -439,15 +365,12 @@ fact (run-report). In the app, close the cockpit last: agents end with it.
   header is the verb contract.
 - `run-prefix.sh SLUG` — prefix free across agent names, tab labels,
   and workspace labels.
-- `run-cockpit.sh RUN_DIR [--board-ratio R] [--no-board]` — name the
-  overseer, its tab, and (when it holds only this run) the workspace;
-  open the board; record the ids. Idempotent.
+- `run-cockpit.sh RUN_DIR` — name the overseer, its tab, and (when it
+  holds only this run) the workspace; record the ids. Idempotent.
 - `run-tab.sh RUN_DIR GROUP CWD` — a `$PREFIX·<group>` tab in the run's
   workspace; refuses duplicates server-wide.
 - `rotate-implementer.sh NAME PANE WORKTREE KIND -- ARGS` — move an agent
   onto a new worktree with its pin.
-- `rotate-cockpit.sh RUN_DIR start|adopt|abort|status` — hand the
-  overseer role to a fresh session; the successor closes the old one.
 - `inbox-watch.sh RUN_DIR [--once] [--interval S] [--stall-min M]` —
   deliver run-inbox messages and stall lines as stdout lines (§The run
   inbox).
@@ -463,5 +386,3 @@ fact (run-report). In the app, close the cockpit last: agents end with it.
   bounded pane read.
 - `pane-budget.sh [--pane ID] [--reserve-rows N]` — how many readable
   agent panes a pane's area holds.
-- `run-board.sh RUN_DIR [--once] [--interval S] [--stale-minutes M]
-  [--width N] [--height N]` — the board pane.

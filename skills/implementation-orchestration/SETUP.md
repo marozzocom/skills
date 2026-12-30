@@ -13,7 +13,7 @@ The single source for installing and adapting this skill. Orientation:
 - `git`, `jq`, and `gh` (authenticated for the repos you land in);
   `bash` — the scripts target the system bash, which is 3.2 on macOS.
 - At least one implementer CLI and one fast-reviewer CLI that Herdr can
-  host. An oracle and a classifier are optional.
+  host. An oracle is optional.
 - The companion skills, installed in the same skills directory:
   `design-gate` (before the contract or any brief), `delegation-briefs`
   (writing any brief), `herdr-delegates` (the pane transport; reads this
@@ -46,40 +46,25 @@ commands, quirks, billing, routing-guard enforcement, repos);
 checklists, review conventions, autonomous-landing grants, and safe-set
 tables; `agent-trust-profiles.md` (same place) records verified per-agent
 behavior. All three are gitignored, as is a `scripts/` directory where an
-installer may overlay machine-local helpers (a classifier transport, for
-example).
+installer may overlay machine-local helpers.
 
-## Optional: a classifier
+## Optional: resume after compaction, ideas boards, footprint claims
 
-Set the `Classifier` section of `environment.md`: the service and model
-pin, a **transport** command for `bin/classify-escalate.sh` (it receives a
-request file's path and prints the raw response JSON, exiting non-zero on
-failure), where the credential comes from, any local question sets, and
-the data rules. Check the shipped and local question sets offline:
-
-```bash
-bin/classify-escalate.sh --check references/classifier/*.json
-```
-
-Policy and use: [references/classifier.md](references/classifier.md).
-
-## Optional: context guard, ideas boards, footprint claims
-
-**Context guard.** Register `bin/context-guard.sh` as a hook on every tool
-result and prompt submit in the orchestrator's harness. For Claude Code,
+**Resume after compaction.** Register `bin/compact-resume.sh` for the
+harness event that starts a session after a compaction. For Claude Code,
 in `~/.claude/settings.json`:
 
 ```json
 "hooks": {
-  "PostToolUse": [{ "hooks": [{ "type": "command", "command": "~/.claude/skills/implementation-orchestration/bin/context-guard.sh" }] }],
-  "UserPromptSubmit": [{ "hooks": [{ "type": "command", "command": "~/.claude/skills/implementation-orchestration/bin/context-guard.sh" }] }]
+  "SessionStart": [{ "matcher": "compact", "hooks": [{ "type": "command", "command": "~/.claude/skills/implementation-orchestration/bin/compact-resume.sh" }] }]
 }
 ```
 
-`CONTEXT_GUARD_WINDOW` (default 1000000), `CONTEXT_GUARD_WARN` (50) and
-`CONTEXT_GUARD_ROTATE` (60) tune it. It reads only the transcript tail and
-never blocks. At the rotate level a cockpit hands over with
-herdr-delegates' `rotate-cockpit.sh` (SKILL.md §Context discipline).
+It finds the run this session owns and prints its goal, open agents and
+nodes, what waits on the human, and the last ledger entries into the new
+context. It prints nothing for a session without a run and never blocks.
+If an older install registered `context-guard.sh`, remove those entries: the
+script is gone.
 
 **Ideas boards.** `bin/park-idea.sh` reads
 `${XDG_CONFIG_HOME:-~/.config}/implementation-orchestration/ideas-boards.json`,
@@ -96,7 +81,7 @@ Run both under the system bash; neither touches a remote or calls a
 model:
 
 ```bash
-/bin/bash tests/validate-skill.sh   # frontmatter, references, links, question sets, script syntax, no vendor names in portable files
+/bin/bash tests/validate-skill.sh   # frontmatter, references, links, script syntax, no vendor names in portable files
 /bin/bash tests/run.sh              # script tests: mock gh/herdr/transports, throwaway repos with a local bare origin
 ```
 
@@ -122,10 +107,9 @@ lists the fields):
 ## Porting
 
 The protocol files — SKILL.md, the phase references, the brief and
-run-report templates, classifier.md, the question sets, and `bin/` — are
+run-record reference, and `bin/` — are
 generic, as are the four companion skills. Porting to another
-machine, org, or agent stack means rewriting the three local references
-(and providing a transport, if you use a classifier), never the protocol
+machine, org, or agent stack means rewriting the three local references, never the protocol
 files. The protocol is
 multiplexer-agnostic in principle, but its mechanics are written for
 Herdr.

@@ -22,7 +22,7 @@ What this protocol adds for a delegated run:
   A `native` node is your own harness's subagent; a `delegate` node is
   briefed per §Briefs below.
 - **Critique and scouts fan out on the fast reviewer** (phase-execution.md
-  §Fast reviewer), one pane per open question, read-only. The dependency
+  §Fast reviewer), one headless run per open question, read-only. The dependency
   scout is a delegate too: it runs in parallel and spends none of your
   context.
 - **Effort is a start-time pin.** The ladder and the exact args per CLI
@@ -35,17 +35,14 @@ What this protocol adds for a delegated run:
   "read your previous report first". Never a level that enables the CLI's
   own delegation or multi-agent mode — it breaks the leaf rule;
   environment.md names any such level so it is never chosen by accident.
-  A configured classifier's effort-signal set (classifier.md) is a
-  cross-check on design-gate §7's list, never a substitute.
-- **Record per node, every node:** one ledger line with transport,
-  deciding signal, and effort pin (`direct` nodes included — the run
-  report's per-node table is rendered from these lines, and a missing row
-  is a missing data point). Record effort, CLI version, task type, fix
-  rounds, and callback causes per node so the report compares like with
-  like.
+- **Record per node, every node:** a status row (`status-set.sh RUN_DIR
+  node …`, `direct` nodes included) and an agent row per implementer and
+  reviewer with its `transport`, `pin` and `node`, headless ones too. The
+  closeout record is rendered from these rows, so a missing row is a
+  missing data point. The deciding signal goes in one ledger line.
 - **Width.** Two or three concurrent implementer panes in practice;
   reviews serialize through you. Where each pane goes — cockpit, one tab
-  per node, a shared recon tab — and how many fit is herdr-delegates
+  per node — and how many fit is herdr-delegates
   §Layout. Graphs extend depth, not width.
 - **Orchestration layer.** The contract names it (SKILL.md
   §Orchestration layer); under `herdr` no node is `native`.
@@ -57,8 +54,8 @@ What this protocol adds for a delegated run:
   phase-landing.md §Closeout step 4; record what you removed or left in
   the ledger. `KEEP … in-use` is another session's live tree: leave it.
   The check sees only a process whose working directory is in the tree,
-  so before removing a `STALE` one confirm no live run on the board or in
-  the claims list owns it.
+  so before removing a `STALE` one confirm no live run in the claims
+  list owns it.
 
 ## Briefs — load the delegation-briefs skill
 
@@ -72,5 +69,5 @@ on when filling the template:
 - the **verification floor** names the repo's commit-free gate runner
   from `review-checklists.md` (independent-review) — without it, gate
   failures surface at your commit step and cost a round-trip each;
-- the **initiative line** is worded like the classifier's callback screen
-  (classifier.md), since that checkpoint asks about exactly this line.
+- the **initiative line** says plainly what is routine and what comes back
+  as a question; a vague one costs a callback or a wrong guess.

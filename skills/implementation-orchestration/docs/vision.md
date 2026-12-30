@@ -81,7 +81,7 @@ the protocol reaches for another transport instead of accepting the gap.
    trail trustworthy and the run reconstructible; it is not negotiable
    per transport.
 
-5. **Advisors escalate, never relax.** A classifier, oracle, or fast
+5. **Advisors escalate, never relax.** An oracle or fast
    model may push toward more scrutiny, more review, or the more
    controlled transport. None may grant a permission, clear a gate, or
    choose the less controlled path. Unavailable means escalate.
@@ -95,8 +95,7 @@ the protocol reaches for another transport instead of accepting the gap.
 7. **Experiments are first-class and bounded.** Every substantive run
    may carry one experiment: a new transport on one node, a new reviewer
    family, a new advisor question set, a different effort pin. It is
-   named in the contract, recorded in the ledger, and judged in the run
-   report. An experiment that stops paying is dropped; one that pays is
+   named in the contract, and recorded and judged in the ledger. An experiment that stops paying is dropped; one that pays is
    promoted into the default table.
 
 8. **Verifiable before it starts.** A node is briefed only when the

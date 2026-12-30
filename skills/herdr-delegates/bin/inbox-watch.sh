@@ -33,9 +33,7 @@
 # only when it still records this pid, so a newer watcher's file survives.
 # Handover: prints `inbox: watcher stopped (handover)` and exits 0 when
 # status.json .herdr.overseer_pane differs from the pane it started under
-# (HERDR_PANE_ID, else the value at start), or rotation.json .state is
-# preparing|started|adopted with .from_pane equal to that pane (the retiring
-# overseer); a successor's watcher (.to_pane) ignores rotation state.
+# (HERDR_PANE_ID, else the value at start): another pane took the run.
 # Stalls (advisory; every 60 s, from the second poll): open agents except the
 # overseer that have a readable inbox/sent/<name> stamp. idle/done/unknown:
 # only with no delivered message since the stamp (after one, the agent waits
@@ -131,12 +129,8 @@ start_pane=$(overseer_pane) || start_pane=''
 base=${HERDR_PANE_ID:-$start_pane}
 
 handover() {
-  local cur rot
-  if [ -n "$base" ] && cur=$(overseer_pane) && [ -n "$cur" ]; then [ "$cur" = "$base" ] || return 0; fi
-  [ -n "$base" ] || return 1
-  rot=$(jq -r --arg p "$base" 'if .from_pane == $p then .state // "" else "" end' "$run/rotation.json" 2>/dev/null) || rot=''
-  case $rot in preparing|started|adopted) return 0 ;; esac
-  return 1
+  local cur
+  [ -n "$base" ] && cur=$(overseer_pane) && [ -n "$cur" ] && [ "$cur" != "$base" ]
 }
 
 # One "mtime<TAB>size<TAB>name" line per candidate, oldest first.

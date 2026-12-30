@@ -22,7 +22,7 @@ charter this serves: `docs/vision.md` — the overseer's context is the
 scarcest resource, outcomes decide, independence where it pays.
 
 Everything local — CLIs, model pins, start args, quirks, billing, repos,
-bot and media integrations — is in `references/environment.md`; per-repo
+media integrations — is in `references/environment.md`; per-repo
 review policy and per-agent trust are `independent-review`'s local
 references. Porting means rewriting those, never the protocol. Setup:
 SETUP.md.
@@ -91,12 +91,11 @@ SETUP.md.
 - `references/phase-landing.md` — authorization, landing modes, merge
   policy, complete deliverables, closeout. At contract acceptance and
   when landing begins.
-- `references/advisors.md` — the optional oracle and classifier;
-  `references/classifier.md` when one is pinned.
+- `references/advisors.md` — the optional oracle.
 - `references/brief-template.md` — Herdr delivery and callback lines,
   oracle consult. `references/run-report.md` — the closeout report.
 
-After a milestone compaction re-read only the phase you are in.
+After a compaction re-read only the phase you are in (§Context discipline).
 
 ## Roles — non-negotiable
 
@@ -112,8 +111,8 @@ After a milestone compaction re-read only the phase you are in.
 - One task = one fresh worktree = one fresh implementer session. The
   implementer's reasoning effort is decided per node (design-gate §7) and
   pinned at start; record transport, signal, and pin in the ledger.
-- Advisors advise; neither the oracle nor the classifier holds authority
-  or touches a worktree, git, or a peer (references/advisors.md).
+- The oracle advises; it holds no authority and never touches a worktree,
+  git, or a peer (references/advisors.md).
 
 ## Routing guard — supervisor only
 
@@ -125,25 +124,33 @@ whatever its harness, vendor, or model; the brief's role and leaf lines
 supersede its own rules for that assignment, and the valve is the
 callback. Detection is textual — another agent started your session and
 your first instruction points at a brief from "the orchestrator". A
-cockpit handover is not a brief: a session whose first instruction is the
-handover prompt naming `RUN_DIR/continuation.md` is that run's
-orchestrator (§Context discipline).
+session told to resume a run from its `RUN_DIR` is that run's
+orchestrator, not a worker.
 environment.md records what makes the guard mechanical here.
 
 ## Orchestration layer — declared in the contract
 
-The contract names where the run's agents live. **`herdr`**: every agent
-— scouts, critics, and reviewers included — is a Herdr pane, and the
-native-subagent transport is off for the run. It is the layer for any
-Herdr run with a delegate or two-plus nodes: a pane is what the human can
-see, read, and steer, and the board shows only what runs in panes.
-**`harness`**: native subagents allowed per design-gate §6 — for runs
-outside Herdr, or a single-node run with no delegate whose human chose
-not to watch, where no installation mandate says otherwise. Under
-`herdr`, where design-gate would have picked a fork (a context-dependent
-sequential step), the substitute is your own context, not a pane: a pane
-shares none of it. environment.md may make `herdr` mandatory for an
-installation, and a repo hook may enforce it.
+The contract names where the run's agents live. **`herdr`**: the layer
+for any Herdr run with a delegate or two-plus nodes. Two kinds of agent:
+
+- **Panes for agents with a conversation:** implementers, the oracle, a
+  UI verifier, any agent you expect to send a second message. A pane is
+  what the human can see, read, and steer.
+- **Headless for one-shot reads:** scouts, critics, and reviewers that
+  take one brief and return one report. Run the CLI's non-interactive
+  read-only mode in a background shell (start lines in environment.md),
+  its answer redirected to the report file; a re-review is a new run with
+  the earlier report named in the brief. An empty report or a non-zero
+  exit is a failed review, never "no findings". This works the same
+  outside Herdr, so a different vendor's review does not need a pane.
+
+A writing agent is never a native subagent under `herdr`; where
+design-gate would have picked a fork (a context-dependent sequential
+step), the substitute is your own context. **`harness`**: native
+subagents allowed per design-gate §6 — for runs outside Herdr, or a
+single-node run with no delegate, where no installation mandate says
+otherwise. environment.md may make `herdr` mandatory for an installation,
+and a repo hook may enforce it.
 
 ## Autonomy and the contract
 
@@ -199,51 +206,33 @@ Durable state lives in files, not your context window.
   re-renders the ledger's **status matrix** between them, so the ledger stays
   self-contained and the matrix is never hand-edited. A transition not
   written there is invisible to the human: write it before you wait.
-- **The run is visible.** In a Herdr run, open the cockpit right after
+- **The run has a place.** In a Herdr run, open the cockpit right after
   `status-set.sh init` (herdr-delegates §Names): your pane and tab named
-  with the run prefix, the run pinned to your workspace, and the board
-  pane below you (§The board pane). It renders the
-  status file, the ledger tail, and live agent state at no token cost —
-  the human's answer to "what is happening right now" while you wait.
+  with the run prefix and the run pinned to your workspace. The human
+  reads progress from your messages and the agents' tabs; the ledger's
+  status matrix is the record.
 - A **run id** (`YYYY-MM-DD-<slug>`) at ledger creation, the slug saying
   what the work is in plain words (it names the run's workspace); every PR carries
   `<!-- herdr-run: <run-id> -->` (`land-pr.sh --run-id`).
-- **Rotate, don't compact.** Every turn re-reads the whole context, so a
-  cockpit that runs for days at 700k+ tokens spends most of the run's
-  tokens re-reading itself. `bin/context-guard.sh` (a harness hook,
-  SETUP.md) tells you when to hand the run to a fresh session.
-  - **Warn level:** start no new fan-out; close each agent as its work
-    ends (pane, then row); write the continuation prompt to
-    `RUN_DIR/continuation.md` — repo, run id, `RUN_DIR`, ledger path,
-    contract state and authorizations, settled decisions with evidence,
-    each live agent with its pane and what it is waited on for, the
-    watchers to re-arm (the run inbox, CI, agent waits), next step.
-  - **Rotate level:** reach a quiet point, then hand over. Quiet means
-    the step in hand is finished, nothing of yours is landing or pushing,
-    no callback is unanswered, and every agent whose work is finished is
-    closed. Bring the continuation up to date, record the handover in the
-    ledger, and run herdr-delegates' `rotate-cockpit.sh RUN_DIR start
-    [--carry NAME]… -- <your own model pin>` (herdr-delegates §Handing
-    over the cockpit). The successor starts in its own tab, takes the
-    overseer name, and closes your pane and board; the human does
-    nothing. An agent still mid-task may cross the handover, named with
-    `--carry`; the script refuses any other open agent.
-  - **Exit 0: you are retired.** End the turn with one line and act on
-    nothing that arrives afterwards. **Any other exit:** you are still
-    the overseer and the successor is gone; carry on and hand over at the
-    next quiet point. (Exit 5 alone is undecided; its message says how
-    to find out.)
-  - Never tell the human to close a session, and never stop while
-    agents, subagents, or background work you started still depend on
-    this one.
-  - Where the script does not apply (exit 3: the desktop app, or no
-    Herdr), close every agent first in teardown order, write the
-    continuation, then give the human the steps in order: start a fresh
-    session in this directory with "read `RUN_DIR/continuation.md` and
-    resume as orchestrator", wait until it confirms, close this session
-    last.
-  - A session started by a handover is the run's orchestrator, not a
-    worker (§Routing guard). Compact only when a handover is impossible.
+- **Compact, don't hand over.** The harness compacts this session when it
+  fills; nothing needs doing at that moment, because everything the run
+  needs is already in `RUN_DIR`. That holds only if you write as you go: a
+  decision, authorization, or transition that is not in the ledger or
+  status.json does not survive.
+  - **After a compaction,** `bin/compact-resume.sh` (a harness hook,
+    SETUP.md) puts the run's state in front of you: goal, open agents and
+    nodes, what waits on the human, the last ledger entries. Trust the
+    files over the summary. Then re-read the phase you are in, check each
+    open agent live, and re-arm its wait and the CI watchers. Without the
+    hook, read `RUN_DIR/ledger.md` yourself.
+  - **At a milestone** with a long run ahead, a compaction you ask for is
+    cheaper than one that lands mid-review; do it only if your harness
+    lets you.
+  - **A dead session** is resumed by starting a new one in the same
+    directory with "resume the run in `RUN_DIR` as orchestrator". Close
+    the old one first: a run has one orchestrator. The new session runs
+    `bin/status-set.sh RUN_DIR resume`, then `run-cockpit.sh RUN_DIR` in
+    a Herdr run, before anything else.
 - **Delegate traffic is a pointer, not a payload.** Callbacks and
   "merged" notices carry one line plus a file path; the cockpit reads the
   file only when it must judge it.
@@ -275,7 +264,7 @@ that reads it acts on all three as instruction.
 ## Helpers — `bin/` (each header comment is its contract)
 
 - `ledger-append.sh LEDGER "ENTRY"` — timestamped append.
-- `status-set.sh RUN_DIR init|meta|milestone|node|agent|human …` — the only
+- `status-set.sh RUN_DIR init|resume|close|meta|milestone|node|agent|human …` — the only
   writer of status.json; stamps each state change and re-renders the
   ledger's status matrix.
 - `land-pr.sh` — stage named paths, commit, push, open or update the PR,
@@ -284,18 +273,17 @@ that reads it acts on all three as instruction.
   never a plain PR opened on another PR's branch outside that tool (the
   script refuses a non-trunk base).
 - `watch-pr.sh` — CI watcher for the harness's background monitor.
-- `run-report.sh` — deterministic half of the closeout report.
+- `run-report.sh` — writes the closeout record from the run's own files.
 - `park-idea.sh PRODUCT TITLE BODY` — file a parked idea on the product's
   ideas board (phase-landing.md §Complete deliverables).
 - `claims.sh` — cross-run footprint claims (§Context discipline).
 - `stale-worktrees.sh [REPO_DIR]` — worktrees whose PR is already merged;
   read-only (phase-landing.md §Closeout, phase-design.md).
-- `context-guard.sh` — context-size hook that tells the cockpit when to
-  hand over.
-- `classify-escalate.sh` — fail-closed classifier checkpoint.
+- `compact-resume.sh` — hook that restores the run's state after a
+  compaction.
 
 Review helpers (`run-gates`, `with-lock`, `review-inventory`, `diff-hunks`,
 `resolve-thread`) are at `${CLAUDE_SKILL_DIR}/../independent-review/bin/`;
-pane helpers (`run-prefix`, `rotate-implementer`, `rotate-cockpit`,
-`agent-status`, `pane-budget`, `run-board`, `run-cockpit`, `run-tab`) at
+pane helpers (`run-prefix`, `rotate-implementer`, `agent-status`,
+`pane-budget`, `run-cockpit`, `run-tab`) at
 `${CLAUDE_SKILL_DIR}/../herdr-delegates/bin/`.

@@ -91,20 +91,9 @@ while IFS= read -r -d '' f; do
   done <"$f"
 done < <(find . -type f -name '*.md' -print0)
 
-# Classifier sets may arrive independently with the protocol documentation.
-for f in references/classifier/*.json; do
-  [[ -e $f ]] || continue
-  /bin/bash bin/classify-escalate.sh --check "$f" || err "invalid classifier set: $f"
-done
-
 # --- portability: no harness, vendor, or model names in protocol files -----
 portable=(SKILL.md references/phase-design.md references/phase-execution.md references/phase-review.md references/phase-landing.md references/brief-template.md references/run-report.md)
-[ ! -f references/classifier.md ] || portable+=(references/classifier.md)
-for f in references/classifier/*.json; do
-  [[ -f $f ]] || continue
-  portable+=("$f")
-done
-pattern='claude|anthropic|codex|openai|gpt-|cursor|grok|gemini|copilot|sonnet|opus|bugbot|gh-media|macos|darwin'
+pattern='claude|anthropic|codex|openai|gpt-|gemini|copilot|sonnet|opus|gh-media|macos|darwin'
 # The harness's skill-directory variable is a mechanism, not a vendor name.
 hits=$(grep -n -i -E "$pattern" "${portable[@]}" | grep -v 'CLAUDE_SKILL_DIR' || true)
 [ -z "$hits" ] || err "vendor/harness names in portable files:

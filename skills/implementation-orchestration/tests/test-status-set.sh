@@ -82,11 +82,11 @@ assert_eq human-update-action 'Approve new deploy' "$(jq -r '.waiting_on_human[0
 assert_eq human-clear-one H2 "$(jq -r '.waiting_on_human[].id' "$run/status.json")"
 "$S" "$run" human clear --all >/dev/null
 assert_eq human-clear-all 0 "$(jq '.waiting_on_human|length' "$run/status.json")"
-"$S" "$run" meta workspace=w1 cockpit_tab=w1:t1 overseer_pane=w1:p1 board_pane=w1:p2 >/dev/null
-assert_eq meta-recorded '{"workspace":"w1","cockpit_tab":"w1:t1","overseer_pane":"w1:p1","board_pane":"w1:p2"}' "$(jq -c .herdr "$run/status.json")"
+"$S" "$run" meta workspace=w1 cockpit_tab=w1:t1 overseer_pane=w1:p1 >/dev/null
+assert_eq meta-recorded '{"workspace":"w1","cockpit_tab":"w1:t1","overseer_pane":"w1:p1"}' "$(jq -c .herdr "$run/status.json")"
 assert_contains meta-in-ledger 'Herdr: workspace=w1' "$(cat "$run/ledger.md")"
-"$S" "$run" meta 'board_pane=a=b c' >/dev/null
-assert_eq meta-first-equals 'a=b c' "$(jq -r .herdr.board_pane "$run/status.json")"
+"$S" "$run" meta 'overseer_pane=a=b c' >/dev/null
+assert_eq meta-first-equals 'a=b c' "$(jq -r .herdr.overseer_pane "$run/status.json")"
 "$S" "$run" meta unknown=x >/dev/null 2>&1; assert_eq meta-unknown-key 2 "$?"
 "$S" "$run" meta >/dev/null 2>&1; assert_eq meta-no-fields 2 "$?"
 "$S" "$run" milestone M2 'title=Default state' >/dev/null

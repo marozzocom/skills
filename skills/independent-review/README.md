@@ -21,7 +21,7 @@ reviewer preferably comes from a different vendor than the implementer.
 
 | File | Holds |
 |---|---|
-| [SKILL.md](SKILL.md) | who reviews, verification ownership, inventory → triage → deep read, reviewer briefs, checklists, drift, fix rounds, threads, previews, external bot |
+| [SKILL.md](SKILL.md) | who reviews, verification ownership, inventory → triage → deep read, reviewer briefs, checklists, drift, fix rounds, threads, previews |
 | `references/review-checklists.md` | local, gitignored: per-repo checklists, escalation domains, review conventions, landing grants and safe sets, verification matrix. Create from [the template](references/review-checklists.template.md). |
 | `references/agent-trust-profiles.md` | local, gitignored: verified per-agent behavior. Create from [the template](references/agent-trust-profiles.template.md). |
 | `bin/run-gates.sh` | acceptance re-run: one verdict line per gate with its seconds, failure tails, logs on disk; optional lock and timing record |

@@ -18,9 +18,9 @@
 # tab-focused ID: true|false, whether ID is its workspace's active tab; and
 # focus-tab ID: silent. Both TUI only.
 # tab-new SPACE LABEL CWD: tab=<id> pane=<id> (await app adoption).
-# open-board RUN_DIR RATIO: pane id; app argv down split ignores ratio.
 # start NAME KIND CWD (--pane P|--tab T [--space S]) [--timeout SECONDS]
 #   -- ARGS: id, only after reported idle/done; KIND is executable in app.
+#   Refuses a tab that already holds PANE_MAX_AGENTS (4) agents.
 #   App awaits adoption, then kill+removes an eligible idle sole root shell;
 #   it creates no hidden parked root for teardown to discover.
 # prompt NAME TEXT: started=true|false|null; wait NAME SECONDS: final status.
@@ -531,20 +531,6 @@ case $verb in
       done
       echo "tab=$tab pane=$pane"
     fi ;;
-  open-board)
-    [ $# -eq 2 ] || usage; run=$1; ratio=$2; caller=$(self); pane=$(jq -er '.pane|strings|select(length>0)' <<<"$caller")
-    if [ "$flavor" = tui ]; then
-      split=$(herdr pane split "$pane" --direction down --ratio "$ratio" --cwd "$run" --no-focus) || fail "ERROR: board split failed"
-      board=$(jq -er '.result.pane.pane_id|strings|select(length>0)' <<<"$split") || fail "ERROR: split did not return pane_id"
-      "$here/../../implementation-orchestration/bin/status-set.sh" "$run" meta "board_pane=$board" >/dev/null
-      printf -v command '%q %q' "$here/run-board.sh" "$run"
-      herdr pane run "$board" "$command" >/dev/null || fail "ERROR: board command failed"
-    else
-      argv=$(jq -cn --arg s "$here/run-board.sh" --arg r "$run" '[$s,$r]')
-      split=$(herdr-app 'do' pane.split --direction down --pane "$pane" --argv "$argv")
-      board=$(jq -er '.pane|strings|select(length>0)' <<<"$split")
-    fi
-    echo "$board" ;;
   start)
     [ $# -ge 5 ] || usage; name=$1; kind=$2; cwd=$3; shift 3; pane=''; tab=''; space=''; timeout=30
     while [ $# -gt 0 ]; do
@@ -556,6 +542,12 @@ case $verb in
     case $timeout in ''|*[!0-9]*) usage ;; esac
     [ "$timeout" -gt 0 ] || usage
     { [ -n "$pane" ] && [ -z "$tab" ] && [ -z "$space" ]; } || { [ -n "$tab" ] && [ -z "$pane" ]; } || usage
+    max=${PANE_MAX_AGENTS:-4}; case $max in ''|0*|*[!0-9]*) usage ;; esac
+    held=$("$0" panes 2>/dev/null | jq -r --arg p "$pane" --arg t "$tab" '
+      (if $t != "" then $t else ([.[] | select(.id == $p) | .tab][0] // "") end) as $tab |
+      [.[] | select($tab != "" and .tab == $tab and (.agent // "") != "")] | length') || held=''
+    [ -n "$held" ] || { echo "start: cannot count the agents in that tab" >&2; exit 1; }
+    [ "$held" -lt "$max" ] || { echo "start: that tab already holds $held agents (limit $max); open another with run-tab.sh" >&2; exit 1; }
     if [ "$flavor" = app ]; then start_app "$name" "$kind" "$cwd" "$pane" "$tab" "$space" "$timeout" "$@"
     else
       if [ -z "$pane" ]; then

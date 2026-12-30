@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # status-set.sh RUN_DIR init RUN_ID PREFIX "GOAL"
 # status-set.sh RUN_DIR milestone|node|agent ID k=v...
-# status-set.sh RUN_DIR meta workspace=ID cockpit_tab=ID overseer_pane=ID board_pane=ID
+# status-set.sh RUN_DIR resume   another session takes the run over; reopens a closed one
+# status-set.sh RUN_DIR close    last closeout step
+# status-set.sh RUN_DIR meta workspace=ID cockpit_tab=ID overseer_pane=ID
 # meta also accepts flavor=tui|app and app-only overseer_id=ADDRESS;
 # overseer_pane remains the physical pane ID (empty outside the window).
 # status-set.sh RUN_DIR human add ID "ACTION" | human clear ID|--all
@@ -18,7 +20,7 @@
 # Exit: 0 one confirmation line, 1 I/O/lock failure, 2 usage or invalid field.
 set -euo pipefail
 trap 'exit 1' ERR
-usage() { echo "usage: status-set.sh RUN_DIR init|milestone|node|agent|human|meta ..." >&2; exit 2; }
+usage() { echo "usage: status-set.sh RUN_DIR init|resume|close|milestone|node|agent|human|meta ..." >&2; exit 2; }
 fail() { echo "ERROR: $*" >&2; exit 1; }
 [ $# -ge 2 ] || usage
 run=$1; command=$2; shift 2
@@ -30,11 +32,12 @@ lock_tries=$(jq -nr --arg s "$lock_wait" '$s|tonumber|. * 10|ceil')
 fields='{}'; id=''; action=''; text=''; collection=''
 case $command in
   init) [ $# -eq 3 ] || usage ;;
+  resume|close) [ $# -eq 0 ] || usage ;;
   meta)
     [ $# -ge 1 ] || usage
     for pair in "$@"; do
       case $pair in *=*) key=${pair%%=*}; value=${pair#*=} ;; *) usage ;; esac
-      case $key in workspace|cockpit_tab|overseer_pane|board_pane|overseer_id) ;;
+      case $key in workspace|cockpit_tab|overseer_pane|overseer_id) ;;
         flavor) case $value in tui|app) ;; *) usage ;; esac ;; *) usage ;; esac
       fields=$(jq -cn --argjson f "$fields" --arg k "$key" --arg v "$value" '$f + {($k):$v}')
     done ;;
@@ -45,7 +48,7 @@ case $command in
     for pair in "$@"; do
       case $pair in *=*) key=${pair%%=*}; value=${pair#*=} ;; *) usage ;; esac
       case "$command:$key" in
-        milestone:title|node:title|node:proof|node:tab|agent:role|agent:node|agent:tab|agent:pane|agent:pin|agent:transport|agent:note) ;;
+        milestone:title|node:title|node:proof|node:tab|node:findings|node:landing|agent:role|agent:node|agent:tab|agent:pane|agent:pin|agent:transport|agent:note) ;;
         milestone:state) case $value in pending|active|done|skipped) ;; *) usage ;; esac ;;
         node:state) case $value in planned|briefed|implementing|review|fix|staged|merged|dropped|blocked) ;; *) usage ;; esac ;;
         agent:state) case $value in open|closed) ;; *) usage ;; esac ;;
@@ -107,7 +110,9 @@ else
   jq --arg cmd "$command" --arg col "$collection" --arg id "$id" \
     --arg action "$action" --arg text "$text" --arg now "$stamp" --argjson fields "$fields" '
     .updated = $now |
-    if $cmd == "meta" then .herdr = ((.herdr // {}) + $fields)
+    if $cmd == "resume" then del(.closed)
+    elif $cmd == "close" then .closed = $now
+    elif $cmd == "meta" then .herdr = ((.herdr // {}) + $fields)
     elif $cmd == "human" then
       if $action == "clear" then
         .waiting_on_human |= map(select($id != "--all" and .id != $id))
@@ -121,9 +126,12 @@ else
        else {role:"",node:"",tab:"",pane:"",pin:"",transport:"",note:"",state:"open"} end) as $defaults |
       if any(.[$col][]; .[$key] == $id) then
         .[$col] |= map(if .[$key] == $id then
-          . as $old | . + $fields | if .state != $old.state then .since = $now else . end
+          . as $old | . + $fields | if .state != $old.state then
+              .since = $now | if .history then .history += [{state:.state,at:$now}] else . end
+            else . end
         else . end)
-      else .[$col] += [$defaults + $fields + {($key):$id,since:$now}] end
+      else .[$col] += [$defaults + $fields + {($key):$id,since:$now} |
+        if $cmd == "node" then .history = [{state:.state,at:$now}] else . end] end
     end' "$run/status.json" >"$tmp"
 fi
 if [ -f "$ledger_source" ]; then
@@ -181,5 +189,8 @@ mode_of() {
 chmod "$(mode_of "$run/status.json")" "$tmp"
 if [ -n "$ledger_tmp" ]; then chmod "$(mode_of "$run/ledger.md")" "$ledger_tmp"; fi
 mv "$tmp" "$run/status.json"; tmp=''
+# compact-resume.sh finds the run by the session that writes it: the
+# orchestrator is the only writer, so a session that resumes a run owns it.
+if [ -n "${CLAUDE_CODE_SESSION_ID:-}" ]; then printf '%s\n' "$CLAUDE_CODE_SESSION_ID" >"$run/.session"; fi
 if [ -n "$ledger_tmp" ]; then mv "$ledger_tmp" "$run/ledger.md"; ledger_tmp=''; fi
 printf 'status updated: %s %s\n' "$command" "$run/status.json"
