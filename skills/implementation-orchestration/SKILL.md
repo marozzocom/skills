@@ -100,8 +100,9 @@ The contract names the layer.
   which take one brief and return one report, run **headless**: the CLI's
   one-shot read-only mode in a background shell, with its output sent to the
   report file (commands in environment.md). An empty report or a non-zero
-  exit is a failed review, never "no findings". No writing agent is a native
-  subagent here; what would have been a fork, you do yourself.
+  exit is a failed review, never "no findings". Native
+  subagents are not used here; a step that needs your own context, you do
+  yourself.
 - **`harness`** otherwise: native subagents, and headless runs of other
   CLIs.
 
@@ -109,9 +110,10 @@ An installation or a repo hook may make `herdr` mandatory.
 
 ## Autonomy and the contract
 
-Before a run that delegates implementation or merges on its own, get the
-contract accepted once (design-gate §5). A direct change that ends as an open
-PR or stays local needs no acceptance. After that, decide and record: silence
+Before a run that delegates implementation or lands without the human (`land`
+or `flag`, also when a landing bot does the merging), get the contract accepted
+once (design-gate §5). A direct change in `stage` or `local` needs no
+acceptance. After that, decide and record: silence
 is not a blocker, and a permission given once is not asked for again.
 
 Reach the human at the gates the contract planned, and for what is theirs:

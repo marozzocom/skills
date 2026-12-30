@@ -90,8 +90,8 @@ to:
 
 Fix interfaces only where two parallel implementers meet. Everywhere else the
 implementer proposes changes, you decide, and the ledger records them. A
-direct change that ends as an open PR or stays local needs no acceptance, but
-§2 and §3 still run; only a clear fix also skips §3.
+direct change in `stage` or `local` needs no acceptance, but §2 and §3 still
+run; only a clear fix also skips §3.
 
 ## 6. Who implements each node
 
@@ -101,7 +101,7 @@ in one ledger line per node. The human's explicit request wins.
 | Transport | Pick when | Not when |
 |---|---|---|
 | **Direct:** you, in your own worktree, never the user's checkout unless the repo says so | one package, a few files, sequential work, and you have already read the code; or prose that is your own judgment | reading it all would fill your context |
-| **Native subagent:** your harness's own, in its own worktree if it writes | read-only fan-out; a self-contained change that fits one brief; a same-vendor critique is enough | another vendor is wanted; the human wants to watch; it would write in a run whose layer is panes |
+| **Native subagent:** your harness's own, in its own worktree if it writes | read-only fan-out; a self-contained change that fits one brief; a same-vendor critique is enough | another vendor is wanted; the human wants to watch; the run uses panes: take a headless CLI or a pane instead |
 | **Delegate:** another CLI in its own process | another vendor is wanted for risky code or its review; it is clearly cheaper; the run spans sessions; the human wants to watch or asked to delegate | one node with no need for another vendor: the overhead is real and buys no better design |
 
 Separate file sets, several landable milestones, or many call sites favour

@@ -75,6 +75,8 @@ them into one list with sources, keeping every disagreement.
 
 By path, one file, containing:
 
+- the role, leaf rule, and read limits from `delegation-briefs` §Reviewers and
+  scouts;
 - the tree, the base SHA, and what to read. A headless reviewer may have no
   shell, so give it the diff as a file;
 - for a spec review, the accepted plan and its amendments;

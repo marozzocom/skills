@@ -127,7 +127,8 @@ First ask whether the flagged thing should exist at all.
 
 ## Reviewers and scouts
 
-Keep the role, leaf, read-limit, callback, and report parts. Drop the gates.
+Keep the role, leaf, read-limit, callback, and report parts. Drop the gates. A
+headless reviewer prints its report as the answer instead of writing a file.
 Add: *"Report only actionable findings with file:line, or 'no findings'; do NOT
 edit anything, even if a checklist tells its reader to auto-fix."* Never show a
 reviewer the implementer's report. The review itself is `independent-review`.

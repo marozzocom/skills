@@ -16,8 +16,9 @@ that and run it again. Record as it happens:
 **Add prose only when something went wrong:** a defect that reached the
 trunk, work killed or reverted, a gate or reviewer that misled you, a rule in
 these skills that cost a round-trip. Append `## What went wrong`: what
-happened, the cause, and the change that prevents it. Make that change, or
-open its PR, before closing.
+happened, the cause, and the change that prevents it. If it belongs
+in a skill, environment.md, a trust profile, or a checklist, make it or open its
+PR before closing; park a product change.
 
 **The closing message to the human** says what landed, with PR links, "parked
 N ideas" if any, and the record's path. No highlights, next steps, or

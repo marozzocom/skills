@@ -88,6 +88,9 @@ replacement for yours.
   because the human has not looked at reversible work yet.
 - A change that needs manual steps after the merge gets the hold label in
   every mode.
+- Set a hold label when the PR is created (`land-pr.sh --label`), never
+  afterwards: the bot may merge an unlabelled PR first. State the decision you
+  need in the body.
 
 ## Before landing: the plan matches the diff
 
@@ -123,7 +126,8 @@ When the run's PRs are merged, staged, or abandoned:
    --porcelain` is empty, and either every commit is on a remote (`git log
    --oneline HEAD --not --remotes` is empty) or `gh pr view <number>` says
    `MERGED`. Keep it if `bin/stale-worktrees.sh` says `local-files` or
-   `local-files-unchecked`: ignored files there may be someone's work. Record
+   `local-files-unchecked`: ignored files there may be someone's work. Keep a
+   staged PR's worktree until it is merged or closed. Record
    every kept tree and the reason in the ledger.
    - Never commit, push, or discard something just to make a tree removable.
    - Never use `git worktree remove --force`, `git branch -D`, or `git
