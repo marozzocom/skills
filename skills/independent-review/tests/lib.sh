@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # tests/lib.sh — sourced by every test: assertions, a scratch dir, and the
-# mock `gh` / `herdr` binaries. Bash 3.2 compatible (no mapfile, no
+# mock `gh` binary. Bash 3.2 compatible (no mapfile, no
 # associative arrays, no ${var,,}).
 set -u
 unset BASH_ENV ENV
@@ -118,36 +118,8 @@ esac
 MOCK
 chmod +x "$MOCK_BIN/gh"
 
-# --- mock herdr --------------------------------------------------------------
-#   $HERDR_SCENARIO/agents.json → `herdr agent list` output
-#   $HERDR_SCENARIO/pane.txt    → full pane text; `agent read --lines N`
-#                                 returns its last N lines. A read without
-#                                 --lines is logged as UNBOUNDED.
-HERDR_SCENARIO="$SCRATCH/herdr-scenario"
-mkdir -p "$HERDR_SCENARIO"
-cat >"$MOCK_BIN/herdr" <<'MOCK'
-#!/usr/bin/env bash
-set -u
-S=${HERDR_SCENARIO:?}
-printf 'herdr %s\n' "$*" >>"${MOCK_LOG:?}"
-case "$1 $2" in
-  "agent list") cat "$S/agents.json" ;;
-  "agent read")
-    lines=''
-    while [ $# -gt 0 ]; do
-      if [ "$1" = --lines ]; then lines=$2; fi
-      shift
-    done
-    if [ -z "$lines" ]; then echo "UNBOUNDED read" >>"${MOCK_LOG:?}"; cat "$S/pane.txt"; exit 0; fi
-    tail -n "$lines" "$S/pane.txt" ;;
-  *) echo "mock herdr: unhandled: $*" >&2; exit 1 ;;
-esac
-MOCK
-chmod +x "$MOCK_BIN/herdr"
-
-export PATH="$MOCK_BIN:$PATH" GH_SCENARIO HERDR_SCENARIO MOCK_LOG
+export PATH="$MOCK_BIN:$PATH" GH_SCENARIO MOCK_LOG
 assert_child_resolves gh "$MOCK_BIN/gh"
-assert_child_resolves herdr "$MOCK_BIN/herdr"
 
 # --- git fixture -------------------------------------------------------------
 # make_repo <dir>: a repo on branch feat/x with one commit, tracking a

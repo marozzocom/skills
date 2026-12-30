@@ -1,77 +1,15 @@
 #!/usr/bin/env bash
-# Both transports, normalized inventory, fail-closed detection and lifecycle.
+# Inventory, readiness, messages, the agent limit and fail-closed behaviour.
 . "$(dirname "$0")/lib.sh"
 H=$BIN_DIR/herdr-backend.sh
-assert_eq tui-marker tui "$("$H" flavor)"
-HC_TERMINAL_ID=t1 "$H" flavor >"$SCRATCH/detected"
-assert_eq both-tui tui "$(cat "$SCRATCH/detected")"
-HC_TERMINAL_ID=t1 HERDR_FLAVOR=app "$H" flavor >"$SCRATCH/detected"
-assert_eq override-present app "$(cat "$SCRATCH/detected")"
-HERDR_ENV='' "$H" flavor >/dev/null 2>&1; assert_eq neither 1 "$?"
-HERDR_FLAVOR=app "$H" flavor >/dev/null 2>&1; assert_eq override-missing-app 1 "$?"
-HERDR_ENV='' HC_TERMINAL_ID=t1 HERDR_FLAVOR=tui "$H" flavor >/dev/null 2>&1; assert_eq override-missing-tui 1 "$?"
-assert_eq detection-no-calls '' "$(cat "$MOCK_LOG")"
-mkdir "$SCRATCH/run"
-echo '{"herdr":{"flavor":"app"}}' >"$SCRATCH/run/status.json"
-"$H" flavor "$SCRATCH/run" >/dev/null 2>&1; assert_eq mismatch 1 "$?"
-HERDR_BACKEND_RUN_DIR=$SCRATCH/run "$H" agents >/dev/null 2>&1; assert_eq implicit-mismatch 1 "$?"
-export HERDR_PANE_ID=w1:p1 HERDR_TAB_ID=w1:t1 HERDR_WORKSPACE_ID=w1
-assert_eq tui-self '{"flavor":"tui","id":"w1:p1","pane":"w1:p1","tab":"w1:t1","space":"w1"}' "$("$H" self)"
-echo '{"result":{"agents":[{"name":"worker","pane_id":"w1:p2","tab_id":"w1:t1","workspace_id":"w1","agent":"fixture","agent_status":"idle","status_age_s":4,"terminal_title_stripped":"Title"}]}}' >"$HERDR_SCENARIO/agents.json"
-echo '{"result":{"tabs":[{"tab_id":"w1:t1","workspace_id":"w1","label":"Tab"}]}}' >"$HERDR_SCENARIO/tabs.json"
-echo '{"result":{"workspaces":[{"workspace_id":"w1","label":"Space"}]}}' >"$HERDR_SCENARIO/workspaces.json"
-echo '{"result":{"panes":[{"pane_id":"w1:p2","tab_id":"w1:t1","workspace_id":"w1","agent":"fixture","agent_status":"idle","cwd":"/tmp"}]}}' >"$HERDR_SCENARIO/panes.json"
-echo '{"result":{"layout":{"focused_pane_id":"w1:p1","panes":[{"pane_id":"w1:p1","rect":{"width":114,"height":31}}]}}}' >"$HERDR_SCENARIO/layout.json"
-assert_eq tui-agent 'worker|w1:p2|w1:p2|w1:t1|w1|fixture|idle|4|Title' "$("$H" agents | jq -r '.[0]|[.name,.id,.pane,.tab,.space,.kind,.status,.status_age_s,.title]|join("|")')"
-assert_eq tui-tabs '[{"id":"w1:t1","label":"Tab","space":"w1"}]' "$("$H" tabs)"
-assert_eq tui-spaces '[{"id":"w1","label":"Space"}]' "$("$H" spaces)"
-assert_eq tui-panes w1:p2 "$("$H" panes | jq -r '.[0].id')"
-assert_eq tui-prefixes '[]' "$("$H" prefixes)"
-assert_eq tui-geometry '114 31' "$("$H" geometry)"
-"$H" rename-self new-overseer; assert_eq tui-rename-exit 0 "$?"
-"$H" rename-tab w1:t1 Label; "$H" rename-space w1 Space
-assert_eq tui-tab-new 'tab=w1:tnew pane=w1:pnew' "$("$H" tab-new w1 Label "$SCRATCH")"
-echo '{"prefix":"fixture","agents":[],"herdr":{}}' >"$SCRATCH/run/status.json"
-# start refuses a pane that already holds an agent, so the target pane is empty here.
-echo '{"result":{"agents":[]}}' >"$HERDR_SCENARIO/agents.json"
-assert_eq tui-start w1:p2 "$("$H" start worker fixture "$SCRATCH" --pane w1:p2 --timeout 2 -- --pin 'two words')"
-assert_contains tui-start-timeout 'herdr agent start worker --kind fixture --pane w1:p2 --timeout 2000 -- --pin two words' "$(cat "$MOCK_LOG")"
-assert_eq tui-prompt started=true "$("$H" prompt worker text)"
-assert_eq tui-wait 'done' "$("$H" wait worker 2)"
-printf 'one\ntwo\nthree\n' >"$HERDR_SCENARIO/pane.txt"
-assert_eq tui-tail $'two\nthree' "$("$H" read-tail worker 2)"
-"$H" keys worker esc ctrl-c; "$H" close w1:p2
-assert_contains tui-keys 'herdr agent send-keys worker esc ctrl-c' "$(cat "$MOCK_LOG")"
-assert_contains tui-close 'herdr pane close w1:p2' "$(cat "$MOCK_LOG")"
-assert_eq tui-callback 'herdr agent prompt fixture-overseer "<message>"' "$("$H" callback-line fixture)"
-# Existing call forms stay byte-identical; AGENT plus a run dir gives the file drop.
-assert_eq tui-callback-run 'herdr agent prompt fixture-overseer "<message>"' "$(HERDR_BACKEND_RUN_DIR=$SCRATCH/run "$H" callback-line fixture)"
-assert_eq tui-callback-agent-no-run 'herdr agent prompt fixture-overseer "<message>"' "$("$H" callback-line fixture fixture-impl)"
-drop=$(HERDR_BACKEND_RUN_DIR=$SCRATCH/run "$H" callback-line fixture fixture-impl)
-assert_eq tui-drop "To message the overseer, write a new file in $SCRATCH/run/inbox/new/ named fixture-impl--<short-topic>.md. Its first line is kind: report, kind: question, kind: blocker or kind: note; the rest is your message (one line; put anything longer in a file and give its path). Use your file-writing tool; no shell command needed. Use a new file name for every message." "$drop"
-"$H" callback-line fixture Bad >/dev/null 2>&1; assert_eq tui-callback-bad-agent 2 "$?"
-"$H" callback-line >/dev/null 2>&1; assert_eq tui-callback-usage 2 "$?"
-: >"$MOCK_LOG"
-assert_eq tui-tell started=true "$(HERDR_BACKEND_RUN_DIR=$SCRATCH/run "$H" tell fixture-impl 'Fix the lint error.')"
-assert_contains tui-tell-text "herdr agent prompt fixture-impl Fix the lint error."$'\n\n'"$drop" "$(cat "$MOCK_LOG")"
-assert_eq tui-tell-stamp yes "$(grep -Eqx '20[0-9]{2}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z' "$SCRATCH/run/inbox/sent/fixture-impl" && echo yes)"
-assert_eq tui-tell-no-temp 'fixture-impl' "$(ls -A "$SCRATCH/run/inbox/sent")"
-assert_eq tui-tell-inbox-new yes "$([ -d "$SCRATCH/run/inbox/new" ] && echo yes)"
-: >"$MOCK_LOG"
-HERDR_BACKEND_RUN_DIR=$SCRATCH/run "$H" tell fixture-overseer hi >/dev/null 2>&1; assert_eq tui-tell-overseer 2 "$?"
-"$H" tell fixture-impl hi >/dev/null 2>&1; assert_eq tui-tell-no-run 2 "$?"
-HERDR_BACKEND_RUN_DIR=$SCRATCH/run "$H" tell w1:p2 hi >/dev/null 2>&1; assert_eq tui-tell-bad-name 2 "$?"
-assert_eq tui-tell-refusals-silent '' "$(cat "$MOCK_LOG")"
-echo '{"result":{"agents":[]}}' >"$HERDR_SCENARIO/agents.json"
-jq -n --arg cwd "$(cd "$SCRATCH" && pwd -P)" '{result:{pane:{foreground_cwd:$cwd}}}' >"$HERDR_SCENARIO/pane-get.json"
-assert_eq tui-rotate w1:p2 "$("$H" rotate worker w1:p2 "$SCRATCH" fixture -- --pin fixed | jq -r .result.agent.pane_id)"
-"$H" unsupported >/dev/null 2>&1; assert_eq tui-unsupported 3 "$?"
-"$H" keys >/dev/null 2>&1; assert_eq tui-usage 2 "$?"
+out=$("$H" agents 2>&1); assert_eq no-session 1 "$?"
+assert_contains no-session-message 'not inside a Herdr desktop session' "$out"
+HERDR_ENV=1 "$H" agents >/dev/null 2>&1; assert_eq terminal-herdr-is-no-session 1 "$?"
+assert_eq no-session-no-calls '' "$(cat "$MOCK_LOG")"
 
 app_fixture
-assert_eq app-marker app "$("$H" flavor)"
-assert_eq app-self '{"flavor":"app","id":"t1","pane":"pa1","tab":"tb1","space":"sp1"}' "$("$H" self)"
-assert_eq app-missing-self '{"flavor":"app","id":"hidden","pane":null,"tab":null,"space":null}' "$(HC_TERMINAL_ID=hidden "$H" self)"
+assert_eq app-self '{"id":"t1","pane":"pa1","tab":"tb1","space":"sp1"}' "$("$H" self)"
+assert_eq app-missing-self '{"id":"hidden","pane":null,"tab":null,"space":null}' "$(HC_TERMINAL_ID=hidden "$H" self)"
 assert_eq app-agent-null-name null "$("$H" agents | jq -r '.[0].name')"
 assert_eq app-agent-status idle "$("$H" agents | jq -r '.[0].status')"
 assert_eq app-age-null null "$("$H" agents | jq -r '.[0].status_age_s')"
@@ -111,12 +49,18 @@ assert_eq app-tab-full-exit 1 "$(PANE_MAX_AGENTS=1 "$H" start extra tool "$SCRAT
 for bad in 0 04 x; do PANE_MAX_AGENTS=$bad "$H" start extra tool "$SCRATCH" --tab tb1 --space sp1 -- >/dev/null 2>&1; assert_eq "app-cap-usage-$bad" 2 "$?"; done
 assert_contains app-tab-full-message 'already holds' "$(cat "$SCRATCH/full.err")"
 assert_not_contains app-tab-full-starts-nothing 'name extra' "$(cat "$MOCK_LOG")"
-assert_contains app-callback 'end your turn' "$("$H" callback-line fixture)"
-assert_eq app-callback-agent "$("$H" callback-line fixture)" "$("$H" callback-line fixture fixture-impl)"
+assert_contains app-callback 'end your turn' "$("$H" callback-line)"
+"$H" callback-line fixture >/dev/null 2>&1; assert_eq callback-usage 2 "$?"
 assert_eq app-tell "$("$H" prompt fixture-impl x)" "$("$H" tell fixture-impl 'Fix it.')"
 assert_contains app-tell-text 'hc send fixture-impl Fix it.'$'\n\n''Write the report/questions file' "$(cat "$MOCK_LOG")"
-assert_eq app-rotate tnew3 "$("$H" rotate fixture-impl ptnew1 "$SCRATCH" tool -- --pin same)"
+assert_eq app-rotate tnew3 "$("$H" rotate fixture-impl "$SCRATCH" tool -- --pin same)"
 assert_contains app-rotate-labels '--label herdr.space=sp1 --label herdr.tab=tbnew1 -- tool --pin same' "$(cat "$MOCK_LOG")"
+for bad in "$SCRATCH" "$SCRATCH tool" "$SCRATCH -- --model x"; do
+  # shellcheck disable=SC2086
+  "$H" rotate fixture-impl $bad >/dev/null 2>&1; assert_eq "rotate-usage-$bad" 2 "$?"
+done
+"$H" rotate fixture-impl "$SCRATCH/absent" tool -- --pin x >/dev/null 2>&1; assert_eq rotate-missing-dir 1 "$?"
+assert_eq rotate-refusals-keep-agent live "$(hc get fixture-impl | jq -r .state)"
 "$H" close fixture-review
 assert_contains app-close-kill 'hc kill tnew2' "$(cat "$MOCK_LOG")"
 assert_contains app-close-rm 'hc rm tnew2' "$(cat "$MOCK_LOG")"
@@ -126,14 +70,18 @@ mv "$SCRATCH/core" "$HC_SCENARIO/terminals.json"
 assert_eq silent-status null "$("$H" agents | jq -r '.[0].status')"
 echo null >"$HC_SCENARIO/run-status.json"
 out=$("$H" start silent tool "$SCRATCH" --tab tb1 --timeout 1 -- 2>&1)
-assert_eq silent-never-ready 1 "$?"
-assert_contains silent-reason 'readiness timed out' "$out"
+assert_eq silent-never-ready 4 "$?"
+assert_contains silent-reason 'timed out, unreported' "$out"
 echo '{"app":"fixture","state":"blocked"}' >"$HC_SCENARIO/run-status.json"
 out=$("$H" start blocked tool "$SCRATCH" --tab tb1 --timeout 1 -- 2>&1)
-assert_eq blocked-never-ready 1 "$?"
-assert_contains blocked-reason 'not ready: blocked' "$out"
+assert_eq blocked-kept-exit 4 "$?"
+assert_contains blocked-reason 'blocked is not ready (blocked); kept open' "$out"
+assert_contains blocked-screen '  | last real line' "$out"
+assert_eq blocked-kept-live live "$(hc get blocked | jq -r .state)"
+"$H" rotate blocked "$SCRATCH" tool -- --pin x >/dev/null 2>&1; assert_eq rotate-blocked-exit 4 "$?"
+"$H" close blocked; "$H" close silent
 echo '{"app":"fixture","state":"done"}' >"$HC_SCENARIO/run-status.json"
-assert_eq done-ready tnew6 "$("$H" start 'done' tool "$SCRATCH" --tab tb1 --timeout 1 --)"
+assert_eq done-ready tnew7 "$("$H" start 'done' tool "$SCRATCH" --tab tb1 --timeout 1 --)"
 touch "$HC_SCENARIO/no-adoption"
 out=$("$H" start hidden tool "$SCRATCH" --tab tb1 --timeout 1 -- 2>&1)
 assert_eq adoption-required 1 "$?"
@@ -160,14 +108,14 @@ echo 1 >"$HC_SCENARIO/get.exit"
 rm "$HC_SCENARIO/get.exit"
 echo '{}' >"$HC_SCENARIO/ls.response.json"
 "$H" prefixes >/dev/null 2>&1; assert_eq app-malformed-ls 1 "$?"
-# The agent limit: default 4, by --tab or --pane, both flavors, shells not counted.
+# The agent limit: default 4, by --tab or --pane, shells not counted.
 fill() { # AGENTS SHELLS -> tab tb1 with that many
   app_fixture
   jq --argjson a "$1" --argjson s "$2" '.spaces[0].tabs[0].terminals = ([range($a) | {terminal:"a\(.)",pane:"pa\(.)",status:"idle",app:"fixture",name:null,sub_agents:[]}] + [range($s) | {terminal:"s\(.)",pane:"ps\(.)",status:null,app:null,name:null,sub_agents:[]}])' "$APP_SCENARIO/ls.json" >"$SCRATCH/ls" && cp "$SCRATCH/ls" "$APP_SCENARIO/ls.json"
   jq -n --argjson a "$1" --argjson s "$2" '[range($a) | {address:"a\(.)",agent:"fixture",argv:["fixture"],name:null,parent:null,state:"live",cols:114,rows:31,reported:true,status:{app:"fixture",state:"idle"},title:"",cwd:"/tmp",labels:{},turn:0}] + [range($s) | {address:"s\(.)",agent:null,argv:["zsh"],name:null,parent:null,state:"live",cols:114,rows:31,reported:false,status:null,title:"",cwd:"/tmp",labels:{},turn:0}]' >"$HC_SCENARIO/terminals.json"
 }
 # "no" only when the start got as far as launching the agent.
-refused() { : >"$MOCK_LOG"; case $("$H" start extra tool "$SCRATCH" "$@" --timeout 1 -- 2>&1 >/dev/null) in *'already holds'*) echo yes ;; *) if grep -qE '^(hc run .*--name extra|herdr agent start extra)' "$MOCK_LOG"; then echo no; else echo error; fi ;; esac; }
+refused() { : >"$MOCK_LOG"; case $("$H" start extra tool "$SCRATCH" "$@" --timeout 1 -- 2>&1 >/dev/null) in *'already holds'*) echo yes ;; *) if grep -qE '^hc run .*--name extra' "$MOCK_LOG"; then echo no; else echo error; fi ;; esac; }
 fill 4 0; assert_eq cap-default-fifth yes "$(refused --tab tb1 --space sp1)"
 fill 3 2; assert_eq cap-default-fourth-with-shells no "$(refused --tab tb1 --space sp1)"
 fill 4 1; assert_eq cap-by-pane yes "$(refused --pane ps0)"
@@ -176,8 +124,4 @@ fill 3 1; assert_eq cap-by-pane-room no "$(refused --pane ps0)"
 echo 'bad json' >"$APP_SCENARIO/ls.json"
 "$H" start extra tool "$SCRATCH" --tab tb1 --space sp1 -- >/dev/null 2>"$SCRATCH/full.err"; assert_eq cap-uncountable-exit 1 "$?"
 assert_contains cap-uncountable 'cannot count' "$(cat "$SCRATCH/full.err")"
-unset HC_TERMINAL_ID; export HERDR_ENV=1
-tui_fill() { jq -n --argjson a "$1" '{result:{panes:([range($a)|{pane_id:"w1:a\(.)",tab_id:"w1:t1",workspace_id:"w1",agent:"fixture",agent_status:"idle",cwd:"/tmp"}]+[{pane_id:"w1:p2",tab_id:"w1:t1",workspace_id:"w1",agent:null}])}}' >"$HERDR_SCENARIO/panes.json"; echo '{"result":{"agents":[]}}' >"$HERDR_SCENARIO/agents.json"; }
-tui_fill 4; assert_eq cap-tui yes "$(refused --pane w1:p2)"
-tui_fill 3; assert_eq cap-tui-room no "$(refused --pane w1:p2)"
 finish

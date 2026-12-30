@@ -8,9 +8,7 @@ agent entrypoint is [SKILL.md](SKILL.md).
 The planning half of an implementation run as its own skill: recon, a
 cited frame, an independent critique of the frame, the task shape, the
 contract, and the per-node transport and effort decisions. Extracted from
-`implementation-orchestration` (migration step 3 of its
-[decomposition proposal](../implementation-orchestration/docs/decomposition-proposal.md))
-so that the gate runs on every implementation path — direct, native
+`implementation-orchestration` so that the gate runs on every implementation path — direct, native
 subagent, or delegated CLI agent — not only inside a delegated run.
 
 It encodes three of the shared charter's principles directly

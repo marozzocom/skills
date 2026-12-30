@@ -267,8 +267,6 @@ goes by path through the pane's prompt command — inlined briefs fail
 silently past a few KB on some CLIs, and tool hooks may regex the literal
 command string, so never write commit or push phrasing beyond the standard
 no-git line. The callback channel is whatever the transport
-skill names (for Herdr, a message file in the run inbox, written with the
-delegate's own file-writing tool, so no shell or approval dialog stands
-in the way). Pane mechanics, model and
+skill names (for Herdr: write the named file, then end the turn). Pane mechanics, model and
 effort pins at start, lifecycle, and rotation are the transport skill's
 (`herdr-delegates` for Herdr).

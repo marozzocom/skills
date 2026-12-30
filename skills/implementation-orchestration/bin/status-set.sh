@@ -3,9 +3,7 @@
 # status-set.sh RUN_DIR milestone|node|agent ID k=v...
 # status-set.sh RUN_DIR resume   another session takes the run over; reopens a closed one
 # status-set.sh RUN_DIR close    last closeout step
-# status-set.sh RUN_DIR meta workspace=ID cockpit_tab=ID overseer_pane=ID
-# meta also accepts flavor=tui|app and app-only overseer_id=ADDRESS;
-# overseer_pane remains the physical pane ID (empty outside the window).
+# status-set.sh RUN_DIR meta workspace=ID cockpit_tab=ID overseer_pane=ID overseer_id=ADDRESS
 # status-set.sh RUN_DIR human add ID "ACTION" | human clear ID|--all
 #
 # Atomic, mkdir-locked status.json writer; refreshes a marked ledger matrix.
@@ -37,8 +35,7 @@ case $command in
     [ $# -ge 1 ] || usage
     for pair in "$@"; do
       case $pair in *=*) key=${pair%%=*}; value=${pair#*=} ;; *) usage ;; esac
-      case $key in workspace|cockpit_tab|overseer_pane|overseer_id) ;;
-        flavor) case $value in tui|app) ;; *) usage ;; esac ;; *) usage ;; esac
+      case $key in workspace|cockpit_tab|overseer_pane|overseer_id) ;; *) usage ;; esac
       fields=$(jq -cn --argjson f "$fields" --arg k "$key" --arg v "$value" '$f + {($k):$v}')
     done ;;
   milestone|node|agent)

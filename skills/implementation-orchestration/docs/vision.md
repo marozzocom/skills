@@ -1,9 +1,7 @@
 # Shared vision: orchestration that serves both of us
 
 Status: charter, agreed 2026-10-25 between the human operator and the
-orchestrating model. Not loaded at runtime. The decomposition proposal
-(`decomposition-proposal.md`) is its first implementation plan; when the
-two disagree, this document wins and the proposal is amended.
+orchestrating model. Not loaded at runtime.
 
 ## Why this exists
 

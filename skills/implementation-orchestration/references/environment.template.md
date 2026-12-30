@@ -30,39 +30,19 @@ facts either way.
 
   ```bash
   # default pin
-  herdr agent start <name> --kind [kind] --pane <id> \
-    -- [model args] [default effort args]
+  hb start <name> [executable] <cwd> --pane <pane> --timeout 60 -- [model args] [default effort args]
   # escalation pin
-  herdr agent start <name> --kind [kind] --pane <id> \
-    -- [model args] [escalated effort args]
+  hb start <name> [executable] <cwd> --pane <pane> --timeout 60 -- [model args] [escalated effort args]
   ```
 
-  If the overseer may run in the Herdr desktop app, add the app start line
-  (`herdr-delegates/bin/herdr-backend.sh start <name> [executable] <cwd>
-  --tab <tab> --space <space> --timeout <seconds> -- [args]`) and record,
-  per CLI: any flag the app's core requires, whether it reports status
-  under the core (if not, it is app-unsupported), and whether its tool
-  shell can reach the core (push callbacks) or not (pull).
-- **Inbox delivery (TUI):** the harness's event-monitor tool that runs
-  `herdr-delegates/bin/inbox-watch.sh` (its name, maximum lifetime, and
-  re-arm rule), or "none: `--once` in a background shell". Per CLI,
-  whether its file-writing tool can write under `RUN_DIR/inbox/new/`.
-
+  Record per CLI: any flag Herdr's core requires, how to settle folder trust
+  before the start, and whether the CLI reports its status under the core.
+  One that does not cannot run in a pane.
 - **Login check** (herdr-delegates precondition): `[login status command]` and
   the billing path it should report (subscription or API key).
-- **Worktree rotation helper:** `HERDR_BACKEND_RUN_DIR=<RUN_DIR>
-  herdr-delegates/bin/rotate-implementer.sh <name> <pane>
-  <worktree> <kind> -- [model args]` — quit → cd pane → start in one step,
-  per (name, pane); in the desktop app it replaces the terminal by name and
-  prints the new address, so re-record the pane. The kind is required (no vendor default); pass the pin
-  after `--` — a rotation without it drops to the config default; the same
-  helper on the same worktree is how an effort escalation happens. Record
-  the exact invocation here.
-- **Quit command:** [which of `/quit` / `/exit` this CLI exits on, verified
-  by probe on date — the rotation helper tries both.]
 - **Transcript access:** [where this CLI keeps session logs, so the
-  orchestrator knows what "never read it" covers; whether `herdr agent read`
-  on this pane returns the alternate screen or scrollback].
+  orchestrator knows what "never read it" covers; whether
+  `hb read-tail` shows its current screen].
 - **Known quirks:** [empirically verified failure modes and their
   workarounds — e.g. silent large-paste drops, approval dialog behavior.]
 
@@ -76,7 +56,7 @@ facts either way.
 - **Model:** `[model id]`; always pin at start:
 
   ```bash
-  herdr agent start <name> --kind [kind] --pane <id> -- [model args]
+  hb start <name> [executable] <cwd> --pane <pane> --timeout 60 -- [model args]
   ```
 
 - **Headless, read-only (one-shot reviews and scouts):** `[command that
@@ -97,7 +77,7 @@ references/advisors.md. One long-lived read-only pane per run.
   mechanical — record what was verified):
 
   ```bash
-  herdr agent start oracle --kind [kind] --pane <id> -- [model args] [tool restrictions]
+  hb start oracle [executable] <cwd> --pane <pane> --timeout 60 -- [model args] [tool restrictions]
   ```
 
 - **Billing:** [which allowance it draws on — often the orchestrator's

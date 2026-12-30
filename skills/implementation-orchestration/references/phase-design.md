@@ -27,10 +27,9 @@ What this protocol adds for a delegated run:
   context.
 - **Effort is a start-time pin.** The ladder and the exact args per CLI
   are in environment.md; design-gate §7 decides the level, this protocol
-  pins it when the agent starts (herdr-delegates §Starting an
-  agent) and records it on the agent's status row (`status-set.sh
+  pins it when the agent starts (herdr-delegates §Start an agent) and records it on the agent's status row (`status-set.sh
   RUN_DIR agent NAME pin=…`) and in the ledger's brief entry. A mid-task escalation is a rotation onto the same worktree
-  (herdr-delegates `rotate-implementer.sh` with the higher pin — a rotation without
+  (herdr-delegates `hb rotate` with the higher pin — a rotation without
   the pin silently drops to the config default) and the re-brief says
   "read your previous report first". Never a level that enables the CLI's
   own delegation or multi-agent mode — it breaks the leaf rule;
@@ -43,7 +42,7 @@ What this protocol adds for a delegated run:
 - **Width.** Two or three concurrent implementer panes in practice;
   reviews serialize through you. Where each pane goes — cockpit, one tab
   per node — and how many fit is herdr-delegates
-  §Layout. Graphs extend depth, not width.
+  §Lay out tabs. Graphs extend depth, not width.
 - **Orchestration layer.** The contract names it (SKILL.md
   §Orchestration layer); under `herdr` no node is `native`.
 - **Leftovers from runs that never closed.** Before creating the run's

@@ -9,7 +9,7 @@ rotation() {
   rewrite_core '.[0].name="worker"'
   mkdir -p "$SCRATCH/physical worktree"
   ln -s "$SCRATCH/physical worktree" "$SCRATCH/worktree-link"
-  out=$(cd "$SCRATCH" && "$H" rotate worker stale-pane worktree-link tool -- --model pinned --effort high)
+  out=$(cd "$SCRATCH" && "$H" rotate worker worktree-link tool -- --model pinned --effort high)
   assert_eq rotate-by-name-exit 0 "$?"
   assert_eq rotate-new-address tnew1 "$out"
   assert_eq rotate-physical-cwd "$(cd "$SCRATCH/physical worktree" && pwd -P)" "$(jq -r '.[]|select(.address=="tnew1")|.cwd' "$HC_SCENARIO/terminals.json")"
@@ -70,8 +70,7 @@ cleanup_case() {
   local label=$1 mode=$2
   app_fixture
   case $mode in
-    silent) echo null >"$HC_SCENARIO/run-status.json" ;;
-    blocked|error) printf '{"app":"fixture","state":"%s"}\n' "$mode" >"$HC_SCENARIO/run-status.json" ;;
+    error) printf '{"app":"fixture","state":"%s"}\n' "$mode" >"$HC_SCENARIO/run-status.json" ;;
     adoption) touch "$HC_SCENARIO/no-adoption" ;;
     get-failure) echo '{"tnew1":3}' >"$HC_SCENARIO/get-errors.json" ;;
   esac
@@ -84,8 +83,6 @@ cleanup_case() {
   assert_contains "cleanup-$label-reason" worker "$(cat "$SCRATCH/err")"
 }
 cleanup() {
-  cleanup_case unreported silent
-  cleanup_case blocked blocked
   cleanup_case error error
   cleanup_case adoption adoption
   cleanup_case runtime get-failure
@@ -115,35 +112,13 @@ wait_reasons() {
   out=$("$H" wait t1 1); assert_eq wait-ended-exit 0 "$?"
   assert_eq wait-ended-status done "$out"
 }
-tui_messages() {
-  export HERDR_ENV=1 HERDR_PANE_ID=w1:p1 HERDR_TAB_ID=w1:t1 HERDR_WORKSPACE_ID=w1
-  unset HC_TERMINAL_ID HERDR_BACKEND_RUN_DIR
-  run=$SCRATCH/tui-messages; mkdir "$run"
-  echo '{"prefix":"fixture","herdr":{},"agents":[]}' >"$run/status.json"
-  echo '{"result":{"agents":[{"name":"fixture-overseer","pane_id":"w1:p1"}]}}' >"$HERDR_SCENARIO/agents.json"
-  echo '{"result":{"tabs":[{"tab_id":"w1:t1","workspace_id":"w1","label":"fixture·cockpit"}]}}' >"$HERDR_SCENARIO/tabs.json"
-  echo '{"result":{"workspaces":[{"workspace_id":"w1","label":"fixture"}]}}' >"$HERDR_SCENARIO/workspaces.json"
-  out=$(HERDR_PANE_ID='' "$BIN_DIR/run-cockpit.sh" "$run" 2>&1)
-  assert_eq tui-missing-env-original 'ERROR: run from the overseer shell with HERDR_PANE_ID, HERDR_TAB_ID and HERDR_WORKSPACE_ID' "$out"
-  echo 1 >"$HERDR_SCENARIO/tab-create.exit"
-  # Setup first so this reaches the create failure, not a missing workspace.
-  "$BIN_DIR/../../implementation-orchestration/bin/status-set.sh" "$run" meta workspace=w1 >/dev/null
-  out=$("$BIN_DIR/run-tab.sh" "$run" N1 "$SCRATCH" 2>&1)
-  assert_eq tui-tab-create-original 'ERROR: tab create failed' "$out"
-  rm "$HERDR_SCENARIO/tab-create.exit"
-}
 warning_once() {
   app_fixture
   rewrite_core '.[0].name="worker"'
-  "$H" rotate worker ignored "$SCRATCH" tool -- >/dev/null 2>"$SCRATCH/err"
+  "$H" rotate worker "$SCRATCH" tool -- >/dev/null 2>"$SCRATCH/err"
   assert_eq app-one-no-pin-warning 1 "$(grep -c '^warning: no native agent args' "$SCRATCH/err")"
-  export HERDR_ENV=1
-  echo '{"result":{"agents":[]}}' >"$HERDR_SCENARIO/agents.json"
-  jq -n --arg cwd "$(cd "$SCRATCH" && pwd -P)" '{result:{pane:{foreground_cwd:$cwd}}}' >"$HERDR_SCENARIO/pane-get.json"
-  "$H" rotate worker w1:p1 "$SCRATCH" tool -- >/dev/null 2>"$SCRATCH/err"
-  assert_eq tui-one-no-pin-warning 1 "$(grep -c '^warning: no native agent args' "$SCRATCH/err")"
 }
-for group in rotation close_pane parking exit_codes cleanup listing_races wait_reasons tui_messages warning_once; do
+for group in rotation close_pane parking exit_codes cleanup listing_races wait_reasons warning_once; do
   if [ -z "${N2_FIX_CASE:-}" ] || [ "$N2_FIX_CASE" = "$group" ]; then "$group"; fi
 done
 finish

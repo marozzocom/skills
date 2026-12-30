@@ -12,11 +12,9 @@ prefix=$(jq -er '.prefix | strings | select(length > 0)' "$run/status.json" 2>/d
 workspace=$(jq -er '.herdr.workspace | strings | select(length > 0)' "$run/status.json" 2>/dev/null) || fail "run run-cockpit.sh first (workspace missing)"
 here=$(cd "$(dirname "$0")" && pwd)
 backend=$here/herdr-backend.sh
-export HERDR_BACKEND_RUN_DIR=$run
-"$backend" flavor "$run" >/dev/null || exit 1
 label=${prefix}·$group
-tabs=$("$backend" tabs) || fail "herdr tab list failed"
-jq -e 'type == "array"' <<<"$tabs" >/dev/null || fail "unreadable herdr tab list"
+tabs=$("$backend" tabs) || fail "tab list failed"
+jq -e 'type == "array"' <<<"$tabs" >/dev/null || fail "unreadable tab list"
 if jq -e --arg want "$label" 'any(.[]; .label == $want)' <<<"$tabs" >/dev/null; then
   fail "tab label already exists: $label"
 fi
