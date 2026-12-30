@@ -7,8 +7,12 @@
 # <comment-id> is the finding comment's databaseId (its REST id). Pass
 # --no-resolve for a reply that must leave the thread open (deferred items,
 # questions back to the reviewer).
+# The message must end with a signature line starting with the robot emoji
+# ("🤖 Agent: <harness> (<model>)"): replies go out under the human's own
+# account, and an unsigned one reads as the human speaking. A bare "✨" is
+# the one exception.
 # Exit: 0 on success, 1 when the thread cannot be found or a call fails,
-# 2 usage error.
+# 2 usage error or unsigned message (nothing is posted).
 set -euo pipefail
 
 repo=${1:?usage: resolve-thread.sh <owner/repo> <pr> <comment-id> <message> [--no-resolve]}
@@ -20,6 +24,12 @@ resolve=1
 
 case $pr in *[!0-9]*|'') echo "ERROR: pr must be a number: $pr" >&2; exit 2;; esac
 case $cid in *[!0-9]*|'') echo "ERROR: comment-id must be a number: $cid" >&2; exit 2;; esac
+
+text=$(printf '%s\n' "$msg" | sed -e '/^[[:space:]]*$/d'); last=$(tail -n 1 <<<"$text")
+case $last in
+  '🤖'*) [ "$last" != "$text" ] || { echo "ERROR: the message is only a signature" >&2; exit 2; } ;;
+  *) [ "$msg" = '✨' ] || { echo "ERROR: unsigned message: end it with a line like '🤖 Agent: <harness> (<model>)'" >&2; exit 2; } ;;
+esac
 
 owner=${repo%%/*}
 name=${repo##*/}

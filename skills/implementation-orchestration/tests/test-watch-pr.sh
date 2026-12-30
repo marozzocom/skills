@@ -116,6 +116,21 @@ assert_eq still-pending-exit 4 "$rc"
 assert_contains still-pending-line "STILL-PENDING: PR #7" "$out"
 assert_not_contains still-pending-no-verdict "ALL-SETTLED" "$out"
 
+# --- 8c. skipped checks alone are not green: wait for a real one -----------
+reset_seq
+rollup k1.json "[$(cr Retrigger COMPLETED SKIPPED Sparkle)]"
+rollup k2.json "[$(cr Retrigger COMPLETED SKIPPED Sparkle), $(cr Test COMPLETED SUCCESS)]"
+printf 'k1.json\nk1.json\nk2.json\n' >"$S/pr-view.sequence"
+r=$(run_watch); rc=${r%%$'\n'*}; out=${r#*$'\n'}
+assert_eq skip-then-pass-exit 0 "$rc"
+assert_contains skip-waited-for-test "PASS: CI / Test" "$out"
+reset_seq
+printf 'k1.json\n' >"$S/pr-view.sequence"
+r=$(WATCH_PR_SKIP_POLLS=3 run_watch); rc=${r%%$'\n'*}; out=${r#*$'\n'}
+assert_eq only-skipped-exit 4 "$rc"
+assert_contains only-skipped-line "ONLY-SKIPPED: PR #7" "$out"
+assert_not_contains only-skipped-never-green "green" "$out"
+
 # --- 9. usage ----------------------------------------------------------------
 "$W" o/r abc 0 >/dev/null 2>&1; assert_eq usage-pr 2 "$?"
 "$W" o/r 7 x >/dev/null 2>&1; assert_eq usage-poll 2 "$?"

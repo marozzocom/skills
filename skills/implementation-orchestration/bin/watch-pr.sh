@@ -18,6 +18,9 @@
 #
 # Correctness properties (the reasons this is a script, not ad-hoc prose):
 #   - an empty check list means "checks not registered yet", not "done"
+#   - skipped checks alone mean "the real ones have not registered yet",
+#     not green: after WATCH_PR_SKIP_POLLS such reads (default 20) the
+#     watch ends with an ONLY-SKIPPED line for you to judge
 #   - every terminal bucket is emitted (pass/fail/cancel/skip), so a
 #     failure is as loud as a success — silence only ever means "pending"
 #   - transient transport errors are retried and reported as RETRY lines,
@@ -26,7 +29,8 @@
 #   - WATCH_PR_MAX_POLLS (default unlimited) bounds a watch whose checks
 #     never settle, ending it with a STILL-PENDING line instead of silence
 # Exit: 0 all pass/skip, 1 any fail/cancel, 2 usage, 3 transport gave up,
-#       4 poll budget exhausted while checks were still pending.
+#       4 no verdict: poll budget exhausted while checks were still pending,
+#       or only skipped checks ever registered.
 set -u
 
 repo=${1:?usage: watch-pr.sh <owner/repo> <pr-number> [poll-seconds]}
@@ -34,6 +38,7 @@ pr=${2:?usage: watch-pr.sh <owner/repo> <pr-number> [poll-seconds]}
 poll=${3:-30}
 max_failures=${WATCH_PR_MAX_TRANSPORT_FAILURES:-20}
 max_polls=${WATCH_PR_MAX_POLLS:-0}
+skip_polls=${WATCH_PR_SKIP_POLLS:-20}
 
 case $pr in *[!0-9]*|'') echo "usage: pr must be a number: $pr" >&2; exit 2;; esac
 case $poll in *[!0-9]*|'') echo "usage: poll-seconds must be a number: $poll" >&2; exit 2;; esac
@@ -70,6 +75,7 @@ normalize='
 
 failures=0
 polls=0
+only_skipped=0
 while true; do
   polls=$((polls + 1))
   if [ "$max_polls" -gt 0 ] && [ "$polls" -gt "$max_polls" ]; then
@@ -106,6 +112,14 @@ while true; do
     done
 
   if jq -e 'all(.verdict != "pending")' <<<"$s" >/dev/null 2>&1; then
+    if jq -e 'all(.verdict == "skipping")' <<<"$s" >/dev/null 2>&1; then
+      only_skipped=$((only_skipped + 1))
+      if [ "$only_skipped" -ge "$skip_polls" ]; then
+        echo "ONLY-SKIPPED: PR #$pr has no check that ran after $only_skipped reads — not a verdict; look at the PR"
+        exit 4
+      fi
+      sleep "$poll"; continue
+    fi
     if jq -e 'all(.verdict == "pass" or .verdict == "skipping")' <<<"$s" >/dev/null 2>&1; then
       echo "ALL-SETTLED: PR #$pr green"
       exit 0

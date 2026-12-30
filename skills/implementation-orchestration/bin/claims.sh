@@ -10,7 +10,8 @@
 #        re-claiming by the same RUN_ID replaces its footprint.
 # check  reports overlaps without writing.
 # Exit: 0 no overlap (claim written), 3 overlap (one line per conflicting
-# run: "<run-id> <its path> <your path>"), 1 failure, 2 usage.
+# run: "<run-id> <its path> <your path>"), 1 failure (including a lock
+# held by another writer for CLAIMS_LOCK_TRIES x 0.1 s, default 50), 2 usage.
 set -euo pipefail
 usage() { echo "usage: claims.sh claim RUN_ID REPO PATH... | check REPO PATH... | release RUN_ID | list" >&2; exit 2; }
 fail() { echo "ERROR: $*" >&2; exit 1; }
@@ -18,10 +19,18 @@ fail() { echo "ERROR: $*" >&2; exit 1; }
 dir=${XDG_STATE_HOME:-$HOME/.local/state}/implementation-orchestration
 file=$dir/claims.json lock=$dir/claims.lock
 mkdir -p "$dir"
-[ -f "$file" ] || echo '{}' >"$file"
-for _ in $(seq 1 50); do mkdir "$lock" 2>/dev/null && break; sleep 0.1; done
-[ -d "$lock" ] || fail "claims lock busy: $lock"
+# Only the process that made the lock directory may touch the file or remove
+# the lock: an existing directory means another writer holds it.
+tries=0
+until mkdir "$lock" 2>/dev/null; do
+  tries=$((tries + 1))
+  [ "$tries" -lt "${CLAIMS_LOCK_TRIES:-50}" ] ||
+    fail "claims lock busy: $lock (another run may be writing; if none is, remove it)"
+  sleep 0.1
+done
 trap 'rmdir "$lock"' EXIT
+trap 'exit 1' HUP INT TERM
+[ -f "$file" ] || echo '{}' >"$file"
 
 overlaps() { # $1 run-id to ignore, $2 repo, rest paths -> conflict lines
   local self=$1 repo=$2; shift 2
