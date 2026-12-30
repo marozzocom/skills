@@ -53,11 +53,24 @@ assert_contains app-callback 'end your turn' "$("$H" callback-line)"
 "$H" callback-line fixture >/dev/null 2>&1; assert_eq callback-usage 2 "$?"
 assert_eq app-tell "$("$H" prompt fixture-impl x)" "$("$H" tell fixture-impl 'Fix it.')"
 assert_contains app-tell-text 'hc send fixture-impl Fix it.'$'\n\n''Write the report/questions file' "$(cat "$MOCK_LOG")"
+for verb in prompt tell; do
+  : >"$MOCK_LOG"
+  "$H" $verb other-overseer hello >/dev/null 2>&1; assert_eq "$verb-overseer-refused" 2 "$?"
+  "$H" $verb '' hello >/dev/null 2>&1; assert_eq "$verb-empty-name" 2 "$?"
+  "$H" $verb --wait hello >/dev/null 2>&1; assert_eq "$verb-flag-name" 2 "$?"
+  assert_eq "$verb-refusal-sends-nothing" 0 "$(grep -c '^hc send' "$MOCK_LOG")"
+done
+echo 1 >"$HC_SCENARIO/send.exit"
+assert_eq send-failure-prints-nothing '|1' "$("$H" tell fixture-impl x 2>/dev/null; echo "|$?")"
+rm "$HC_SCENARIO/send.exit"
 assert_eq app-rotate tnew3 "$("$H" rotate fixture-impl "$SCRATCH" tool -- --pin same)"
 assert_contains app-rotate-labels '--label herdr.space=sp1 --label herdr.tab=tbnew1 -- tool --pin same' "$(cat "$MOCK_LOG")"
 for bad in "$SCRATCH" "$SCRATCH tool" "$SCRATCH -- --model x"; do
   # shellcheck disable=SC2086
   "$H" rotate fixture-impl $bad >/dev/null 2>&1; assert_eq "rotate-usage-$bad" 2 "$?"
+done
+for kind in '' -flag; do
+  "$H" rotate fixture-impl "$SCRATCH" "$kind" -- --pin x >/dev/null 2>&1; assert_eq "rotate-kind-usage-$kind" 2 "$?"
 done
 "$H" rotate fixture-impl "$SCRATCH/absent" tool -- --pin x >/dev/null 2>&1; assert_eq rotate-missing-dir 1 "$?"
 assert_eq rotate-refusals-keep-agent live "$(hc get fixture-impl | jq -r .state)"
@@ -69,16 +82,21 @@ jq '.[0].status=null|.[0].reported=false' "$HC_SCENARIO/terminals.json" >"$SCRAT
 mv "$SCRATCH/core" "$HC_SCENARIO/terminals.json"
 assert_eq silent-status null "$("$H" agents | jq -r '.[0].status')"
 echo null >"$HC_SCENARIO/run-status.json"
-out=$("$H" start silent tool "$SCRATCH" --tab tb1 --timeout 1 -- 2>&1)
+stdout=$("$H" start silent tool "$SCRATCH" --tab tb1 --timeout 1 -- 2>"$SCRATCH/held.err")
 assert_eq silent-never-ready 4 "$?"
+assert_eq silent-no-stdout '' "$stdout"; out=$(cat "$SCRATCH/held.err")
+assert_eq silent-kept-live live "$(hc get silent | jq -r .state)"
 assert_contains silent-reason 'timed out, unreported' "$out"
 echo '{"app":"fixture","state":"blocked"}' >"$HC_SCENARIO/run-status.json"
-out=$("$H" start blocked tool "$SCRATCH" --tab tb1 --timeout 1 -- 2>&1)
+stdout=$("$H" start blocked tool "$SCRATCH" --tab tb1 --timeout 1 -- 2>"$SCRATCH/held.err")
 assert_eq blocked-kept-exit 4 "$?"
+assert_eq blocked-no-stdout '' "$stdout"; out=$(cat "$SCRATCH/held.err")
 assert_contains blocked-reason 'blocked is not ready (blocked); kept open' "$out"
 assert_contains blocked-screen '  | last real line' "$out"
 assert_eq blocked-kept-live live "$(hc get blocked | jq -r .state)"
-"$H" rotate blocked "$SCRATCH" tool -- --pin x >/dev/null 2>&1; assert_eq rotate-blocked-exit 4 "$?"
+stdout=$("$H" rotate blocked "$SCRATCH" tool -- --pin x 2>/dev/null); assert_eq rotate-blocked-exit 4 "$?"
+assert_eq rotate-blocked-no-stdout '' "$stdout"
+assert_eq rotate-blocked-kept-live live "$(hc get blocked | jq -r .state)"
 "$H" close blocked; "$H" close silent
 echo '{"app":"fixture","state":"done"}' >"$HC_SCENARIO/run-status.json"
 assert_eq done-ready tnew7 "$("$H" start 'done' tool "$SCRATCH" --tab tb1 --timeout 1 --)"

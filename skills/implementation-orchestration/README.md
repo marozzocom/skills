@@ -78,7 +78,7 @@ belong only there.
 - **Transcript boundary is a rule, not a mechanism.** SKILL.md §Transcript
   boundary forbids delegates reading the overseer's pane and session files,
   and the overseer ingesting delegate transcripts — but Herdr lets any
-  agent `agent read` any pane, and the harness's session files are plain
+  agent read any pane, and the harness's session files are plain
   files in the home directory. Enforcement today is the brief's read fence
   plus the orchestrator's own discipline. If a delegate is ever observed
   acting on something only the overseer's transcript contained, the fix is
