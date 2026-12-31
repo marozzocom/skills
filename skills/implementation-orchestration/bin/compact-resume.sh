@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # compact-resume.sh — Claude Code hook (SessionStart, matcher "compact").
 # After a compaction, prints the state of the run this session owns, which
-# the harness adds to the new context (SKILL.md §Context discipline).
+# the harness adds to the new context (SKILL.md §State lives in files).
 # The run is the most recently updated run folder whose .session file (written
 # by status-set.sh) holds this session's id and that is not closed.
 # Prints nothing without such a run; always exits 0: a hook never blocks.
@@ -26,6 +26,6 @@ $state
 Last ledger entries (full: $run/ledger.md):
 $(sed -n '/<!-- status-matrix:end -->/,$p' "$run/ledger.md" 2>/dev/null | grep '^- ' | tail -n 8 | cut -c1-600)
 
-Next: re-read the implementation-orchestration phase file you are in, check each open agent live, and re-arm its wait and any CI watcher.
+Next: reload implementation-orchestration and the skill for the phase you are in, check each open agent live, and re-arm its wait and any CI watcher.
 EOF
 exit 0

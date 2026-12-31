@@ -22,8 +22,7 @@ facts either way.
 
 ## Implementer — [CLI name]
 
-- **Model:** `[model id]`. **Effort ladder** (design-gate §7 decides; phase-design.md
-  pins): default pin `[level]`, escalation pin `[level]`; levels the
+- **Model:** `[model id]`. **Effort ladder** (design-gate §7 decides): default pin `[level]`, escalation pin `[level]`; levels the
   skill never uses: `[anything that enables the CLI's own delegation or
   multi-agent mode — it breaks the leaf rule]`. [Where the default is
   configured.] Always pass the pin at start:
@@ -106,7 +105,7 @@ orchestrator would silently run every subagent on its own model.
 
 ## Routing guard — how this installation keeps workers leaves
 
-SKILL.md §Routing guard is the portable rule: a session executing an
+SKILL.md §Roles is the portable rule: a session executing an
 assigned brief never activates this skill or its harness's delegation
 features. Record here what makes that mechanical on this machine, and
 what still rests on the brief text alone:

@@ -43,7 +43,7 @@ for skill in SKILL.md ../design-gate/SKILL.md ../delegation-briefs/SKILL.md ../h
 done
 
 # --- referenced files exist ------------------------------------------------
-for f in SKILL.md references/phase-*.md references/brief-template.md references/run-report.md; do
+for f in SKILL.md references/phase-landing.md references/advisors.md references/run-report.md; do
   while IFS= read -r ref; do
     case $ref in
       references/environment.md)
@@ -55,7 +55,7 @@ for f in SKILL.md references/phase-*.md references/brief-template.md references/
       references/*|bin/*) [ -e "$ref" ] || err "$f references missing $ref" ;;
       *) [ -e "references/$ref" ] || err "$f references missing references/$ref" ;;
     esac
-  done < <(grep -o -E '(references/[a-z-]+\.(template\.)?md|bin/[a-z-]+\.sh|phase-[a-z]+\.md|brief-template\.md|run-report\.md)' "$f" | sort -u)
+  done < <(grep -o -E '(references/[a-z-]+\.(template\.)?md|bin/[a-z-]+\.sh|phase-[a-z]+\.md|run-report\.md)' "$f" | sort -u)
 done
 # local-by-nature references have templates
 [ -e references/environment.template.md ] || err "missing references/environment.template.md"
@@ -92,7 +92,7 @@ while IFS= read -r -d '' f; do
 done < <(find . -type f -name '*.md' -print0)
 
 # --- portability: no harness, vendor, or model names in protocol files -----
-portable=(SKILL.md references/phase-design.md references/phase-execution.md references/phase-review.md references/phase-landing.md references/brief-template.md references/run-report.md)
+portable=(SKILL.md references/phase-landing.md references/advisors.md references/run-report.md)
 pattern='claude|anthropic|codex|openai|gpt-|gemini|copilot|sonnet|opus|gh-media|macos|darwin'
 # The harness's skill-directory variable is a mechanism, not a vendor name.
 hits=$(grep -n -i -E "$pattern" "${portable[@]}" | grep -v 'CLAUDE_SKILL_DIR' || true)

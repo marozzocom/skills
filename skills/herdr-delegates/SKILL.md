@@ -123,4 +123,5 @@ hb tell NAME "Read $BRIEF_FILE in full and execute it exactly as written. It is 
 Close panes first and worktrees second: an agent whose folder disappears
 spins on errors. Go through `hb panes`, not only status.json: `hb close` every
 pane the run created, plain shells included, and set each agent row to
-`state=closed`. Your own terminal goes last, because the agents end with it.
+`state=closed`. Never close your own: the agents end with
+it, and the human closes it when the run is over.
