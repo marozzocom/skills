@@ -21,17 +21,17 @@ base=$(printf '%s' "$slug" | tr '[:upper:]' '[:lower:]' |
 here=$(cd "$(dirname "$0")" && pwd)
 backend=$here/herdr-backend.sh
 list=$("$backend" agents 2>/dev/null) && [ -n "$list" ] ||
-  { echo "ERROR: herdr agent list failed — not in a Herdr session?" >&2; exit 1; }
+  { echo "ERROR: agent list failed — not in a Herdr desktop session?" >&2; exit 1; }
 names=$(printf '%s' "$list" | jq -r '.[].name // empty') ||
-  { echo "ERROR: unreadable herdr agent list" >&2; exit 1; }
+  { echo "ERROR: unreadable agent list" >&2; exit 1; }
 tabs=$("$backend" tabs 2>/dev/null) ||
-  { echo "ERROR: herdr tab list failed" >&2; exit 1; }
+  { echo "ERROR: tab list failed" >&2; exit 1; }
 tabs=$(printf '%s' "$tabs" | jq -r '.[].label // empty') ||
-  { echo "ERROR: unreadable herdr tab list" >&2; exit 1; }
+  { echo "ERROR: unreadable tab list" >&2; exit 1; }
 workspaces=$("$backend" spaces 2>/dev/null) ||
-  { echo "ERROR: herdr workspace list failed" >&2; exit 1; }
+  { echo "ERROR: workspace list failed" >&2; exit 1; }
 workspaces=$(printf '%s' "$workspaces" | jq -r '.[].label // empty') ||
-  { echo "ERROR: unreadable herdr workspace list" >&2; exit 1; }
+  { echo "ERROR: unreadable workspace list" >&2; exit 1; }
 
 prefixes=$("$backend" prefixes) || exit 1
 prefixes=$(jq -r '.[]' <<<"$prefixes") || exit 1

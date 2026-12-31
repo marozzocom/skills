@@ -7,9 +7,7 @@ agent entrypoint is [SKILL.md](SKILL.md).
 
 The review half of an implementation run, as its own skill: independent
 verification and tiered review of a diff before it is committed, whoever
-wrote it. Extracted from `implementation-orchestration` (migration step 2 of
-its [decomposition proposal](../implementation-orchestration/docs/decomposition-proposal.md))
-because the review half is the part that measurably carried its weight
+wrote it. Extracted from `implementation-orchestration` because the review half is the part that measurably carried its weight
 and the part that applies on every implementation path — direct, native
 subagent, or delegated CLI agent.
 

@@ -90,7 +90,7 @@ out=$(
   app_fixture
   d=$SCRATCH/recorded; mkdir "$d"
   "$st" "$d" init r1 fx 'Ship it' >/dev/null
-  "$st" "$d" meta flavor=app workspace=sp1 >/dev/null
+  "$st" "$d" meta workspace=sp1 >/dev/null
   STATUS_NOW=2026-11-01T10:00:00Z "$st" "$d" node N1 'title=A|b' state=review pr=7 >/dev/null
   STATUS_NOW=2026-11-01T10:10:00Z "$st" "$d" node N1 state=fix >/dev/null
   STATUS_NOW=2026-11-01T10:20:00Z "$st" "$d" node N1 state=review 'findings=x 2, y 1' 'landing=flag; on: x' >/dev/null

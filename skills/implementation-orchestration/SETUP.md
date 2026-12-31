@@ -6,9 +6,8 @@ The single source for installing and adapting this skill. Orientation:
 ## Requirements
 
 - For the delegate transport only: [Herdr](https://herdr.dev/), with the
-  orchestrator running inside a Herdr session — a TUI pane (`HERDR_ENV=1`)
-  or a desktop-app terminal (`HC_TERMINAL_ID`) — plus a
-  companion `herdr` skill covering its CLI mechanics. Direct and
+  orchestrator running inside its desktop app (`HC_TERMINAL_ID`). The terminal
+  version is not supported. Direct and
   native-subagent nodes need neither.
 - `git`, `jq`, and `gh` (authenticated for the repos you land in);
   `bash` — the scripts target the system bash, which is 3.2 on macOS.
@@ -82,7 +81,7 @@ model:
 
 ```bash
 /bin/bash tests/validate-skill.sh   # frontmatter, references, links, script syntax, no vendor names in portable files
-/bin/bash tests/run.sh              # script tests: mock gh/herdr/transports, throwaway repos with a local bare origin
+/bin/bash tests/run.sh              # script tests: mocks, throwaway repos with a local bare origin
 ```
 
 ## Per-repo adaptation (once per repository)

@@ -7,8 +7,8 @@ for naming with the run prefix, starting agents with model and effort
 pinned, brief delivery by path and the callback channel, waiting and
 `blocked` dialogs, rotation onto a new worktree, parallel panes and tabs,
 and teardown order. Its helpers are at
-`${CLAUDE_SKILL_DIR}/../herdr-delegates/bin/` — `run-prefix.sh`,
-`rotate-implementer.sh`, `agent-status.sh` — and it reads this skill's
+`${CLAUDE_SKILL_DIR}/../herdr-delegates/bin/` — `herdr-backend.sh`,
+`run-prefix.sh`, `agent-status.sh` — and it reads this skill's
 `environment.md` for every CLI-specific fact.
 
 What this protocol adds for a run:

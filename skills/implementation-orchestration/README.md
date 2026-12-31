@@ -42,13 +42,7 @@ files created from templates. Until 2026-10-25 this skill was named
 
 The three unlinked references are local by nature and gitignored; their
 `*.template.md` files are tracked. Model pins and environment details
-belong only there. The review helpers (`run-gates`, `review-inventory`,
-`diff-hunks`, `resolve-thread`) moved to `independent-review` with
-migration step 2 of the [decomposition proposal](docs/decomposition-proposal.md);
-task fit, task shape, the contract, and effort moved to `design-gate`
-with step 3; brief authoring to `delegation-briefs` and the pane
-mechanics with `run-prefix`, `rotate-implementer`, `agent-status` to
-`herdr-delegates` with step 4.
+belong only there.
 
 ## Anti-goals
 
@@ -84,7 +78,7 @@ mechanics with `run-prefix`, `rotate-implementer`, `agent-status` to
 - **Transcript boundary is a rule, not a mechanism.** SKILL.md §Transcript
   boundary forbids delegates reading the overseer's pane and session files,
   and the overseer ingesting delegate transcripts — but Herdr lets any
-  agent `agent read` any pane, and the harness's session files are plain
+  agent read any pane, and the harness's session files are plain
   files in the home directory. Enforcement today is the brief's read fence
   plus the orchestrator's own discipline. If a delegate is ever observed
   acting on something only the overseer's transcript contained, the fix is
@@ -166,14 +160,7 @@ Two further readings worth keeping:
 - **Shared vision — charter 2026-10-25.** [docs/vision.md](docs/vision.md):
   what the human and the model each get from the protocol, ten
   principles (the overseer's context first; outcomes decide; verifiable
-  before it starts; human judgment designed in; decide with options open), how disagreements settle, and mutual commitments. The
-  proposal below implements it.
-- **Decompose into a scaffolded skill set — proposal 2026-10-25.**
-  [docs/decomposition-proposal.md](docs/decomposition-proposal.md): vendor
-  guidance reviewed, benefits stated with their evidence grade, a per-node
-  transport rule (direct / native subagent / Herdr delegate), a six-skill
-  layout, and a migration order. Nothing in it is loaded at runtime.
-
+  before it starts; human judgment designed in; decide with options open), how disagreements settle, and mutual commitments.
 - **Judge-panel the frame, not just the implementation.** The protocol names the
   judge-panel pattern but applies it nowhere near the brief, which is where
   the variance actually is. For design-heavy tickets: generate two

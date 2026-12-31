@@ -80,7 +80,6 @@ echo
 backend=$here/../../herdr-delegates/bin/herdr-backend.sh
 prefix=''; [ -z "$status" ] || prefix=$(jq -r '.prefix // ""' "$status")
 if [ -n "$prefix" ] && [ "$(jq -r '.herdr.workspace // ""' "$status")" != "" ]; then
-  export HERDR_BACKEND_RUN_DIR; HERDR_BACKEND_RUN_DIR=$(dirname "$ledger")
   if tabs=$("$backend" tabs 2>/dev/null) && panes=$("$backend" panes 2>/dev/null); then
     jq -nr --argjson t "$tabs" --argjson p "$panes" --arg ns "${prefix}·" --arg me "$(jq -r '.herdr.overseer_pane // ""' "$status")" '
       ($t | map(select((.label // "") | startswith($ns)) | {key: .id, value: .label}) | from_entries) as $own |
